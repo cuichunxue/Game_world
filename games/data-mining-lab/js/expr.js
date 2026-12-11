@@ -12,6 +12,11 @@ const toDate = (v) => {
   return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
 };
 const num1 = (f) => (x) => (isNum(x) ? f(x) : null);
+/** 四捨五入（0 から遠い方へ）。1.005 のような 2 進数で表せない値も、15 桁に丸めてから判定して Excel と同じ結果にする */
+function roundHalfAway(x, d) {
+  const k = 10 ** Math.trunc(d), v = Number((Math.abs(x) * k).toPrecision(15));
+  return (Math.sign(x) * Math.round(v)) / k || 0;
+}
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
 
 /** 使える関数（引数の数・説明つき。画面のヘルプにも使う） */
@@ -21,7 +26,7 @@ export const FUNCS = Object.assign(Object.create(null), {
   log: { n: 1, f: num1((x) => (x > 0 ? Math.log(x) : null)), doc: "自然対数" },
   log10: { n: 1, f: num1((x) => (x > 0 ? Math.log10(x) : null)), doc: "常用対数" },
   exp: { n: 1, f: num1(Math.exp), doc: "e の累乗" },
-  round: { n: [1, 2], f: (x, d = 0) => (isNum(x) ? Math.round(x * 10 ** d) / 10 ** d : null), doc: "四捨五入（桁数）" },
+  round: { n: [1, 2], f: (x, d = 0) => (isNum(x) && isNum(d) ? roundHalfAway(x, d) : null), doc: "四捨五入（桁数）。Excel の ROUND と同じく 0 から遠い方へ" },
   floor: { n: 1, f: num1(Math.floor), doc: "切り捨て" },
   ceil: { n: 1, f: num1(Math.ceil), doc: "切り上げ" },
   min: { n: [1, 99], f: (...a) => { const v = a.filter(isNum); return v.length ? Math.min(...v) : null; }, doc: "最小値" },
@@ -135,7 +140,7 @@ export function compile(src, columns) {
     if (op === "-") return x - y;
     if (op === "*") return x * y;
     if (op === "/") return y === 0 ? null : x / y;
-    return y === 0 ? null : x % y;
+    return y === 0 ? null : x - y * Math.floor(x / y); // Excel の MOD と同じ（結果は割る数と同じ符号）
   };
   function term() {
     let a = unary();
@@ -166,12 +171,12 @@ export function compile(src, columns) {
   }
   function and() {
     let a = cmp();
-    while (isOp("&&") || isWord("and")) { next(); const b = cmp(), A = a; a = (r) => { const x = A(r); if (x === false) return false; const y = b(r); return nul(x) || nul(y) ? null : !!(x && y); }; }
+    while (isOp("&&") || isWord("and")) { next(); const b = cmp(), A = a; a = (r) => { const x = A(r); if (x === false) return false; const y = b(r); if (y === false) return false; return nul(x) || nul(y) ? null : !!(x && y); }; }
     return a;
   }
   function or() {
     let a = and();
-    while (isOp("||") || isWord("or")) { next(); const b = and(), A = a; a = (r) => { const x = A(r); if (x === true) return true; const y = b(r); return nul(x) || nul(y) ? null : !!(x || y); }; }
+    while (isOp("||") || isWord("or")) { next(); const b = and(), A = a; a = (r) => { const x = A(r); if (x === true) return true; const y = b(r); if (y === true) return true; return nul(x) || nul(y) ? null : !!(x || y); }; }
     return a;
   }
   const fn = or();

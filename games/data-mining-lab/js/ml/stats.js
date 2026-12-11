@@ -30,17 +30,20 @@ export function quantile(sorted, q) {
 }
 export function median(a) { return quantile([...a].sort((x, y) => x - y), 0.5); }
 
-/** ペアごとに欠損を除いたピアソン相関 */
+/** ペアごとに欠損を除いたピアソン相関（平均を先に引く2パス計算：大きな値でも桁落ちしない） */
 export function pearson(rows, a, b) {
-  let n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+  let n = 0, sa = 0, sb = 0;
+  for (const r of rows) { const x = r[a], y = r[b]; if (!isNum(x) || !isNum(y)) continue; n++; sa += x; sb += y; }
+  if (n < 3) return NaN;
+  const ma = sa / n, mb = sb / n;
+  let cov = 0, va = 0, vb = 0;
   for (const r of rows) {
     const x = r[a], y = r[b];
     if (!isNum(x) || !isNum(y)) continue;
-    n++; sa += x; sb += y; saa += x * x; sbb += y * y; sab += x * y;
+    const dx = x - ma, dy = y - mb;
+    cov += dx * dy; va += dx * dx; vb += dy * dy;
   }
-  if (n < 3) return NaN;
-  const cov = sab - (sa * sb) / n, va = saa - (sa * sa) / n, vb = sbb - (sb * sb) / n;
-  return va > 0 && vb > 0 ? cov / Math.sqrt(va * vb) : NaN;
+  return va > 0 && vb > 0 ? Math.max(-1, Math.min(1, cov / Math.sqrt(va * vb))) : NaN;
 }
 
 export function extent(a) {

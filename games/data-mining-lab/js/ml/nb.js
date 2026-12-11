@@ -12,10 +12,12 @@ export function fitNB({ rows, columns, features, target, classes, params }) {
     const col = columns.find((c) => c.name === f);
     if (!col) continue;
     if (col.type === "num") {
+      // 平均 → 偏差の二乗和の2パスで計算（1e9 のような大きな値でも分散が桁落ちしない）
       const s = new Array(K).fill(0), ss = new Array(K).fill(0), m = new Array(K).fill(0);
-      for (const r of rows) { const v = r[f]; if (!isNum(v)) continue; const k = cidx.get(r[target]); s[k] += v; ss[k] += v * v; m[k]++; }
+      for (const r of rows) { const v = r[f]; if (!isNum(v)) continue; const k = cidx.get(r[target]); s[k] += v; m[k]++; }
       const mean = s.map((x, k) => (m[k] ? x / m[k] : 0));
-      const vr = ss.map((x, k) => (m[k] > 1 ? (x - m[k] * mean[k] ** 2) / (m[k] - 1) : 0));
+      for (const r of rows) { const v = r[f]; if (!isNum(v)) continue; const k = cidx.get(r[target]); ss[k] += (v - mean[k]) ** 2; }
+      const vr = ss.map((x, k) => (m[k] > 1 ? x / (m[k] - 1) : 0));
       maxVar = Math.max(maxVar, ...vr);
       parts.push({ kind: "num", f, mean, vr });
     } else {

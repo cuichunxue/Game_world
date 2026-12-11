@@ -83,7 +83,10 @@ register({
           html += `<tr class="sub"><td colspan="${COLS.length + 2}"><table class="score small"><thead><tr><th>クラス</th><th>適合率</th><th>再現率</th><th>F1</th><th>件数</th></tr></thead><tbody>${m.metrics.perClass.map((c) => `<tr><td>${esc(c.cls)}</td><td>${f3(c.precision)}</td><td>${f3(c.recall)}</td><td>${f3(c.f1)}</td><td>${c.support}</td></tr>`).join("")}</tbody></table></td></tr>`;
         }
       }
-      html += `</tbody></table></div><p class="pn-note">💡 モデルの設定を動かすと、ここの成績もその場で変わります。続けて「ROC 曲線」「Confusion Matrix」をつなぐと、どこを間違えたか見られます。</p>`;
+      // 成績が良すぎるときは「答えが混ざった列（リーク）」を疑うよう促す（実務で最も多い落とし穴）
+      const okm = pr.models.filter((m) => m.metrics);
+      const tooGood = okm.some((m) => (cls ? m.metrics.acc >= 0.995 : m.metrics.r2 != null && m.metrics.r2 >= 0.999));
+      html += `</tbody></table></div>${tooGood ? `<p class="pn-msg m-warn">⚠ 成績が良すぎます。目的変数「${esc(pr.target)}」の答えそのもの、または結果が出た後にしか分からない値（返品後の金額、解約日など）が列に含まれていないか確認してください（リーク）。「特徴量の重要度」で極端に効いている列が手がかりになります。</p>` : ""}<p class="pn-note">💡 モデルの設定を動かすと、ここの成績もその場で変わります。続けて「ROC 曲線」「Confusion Matrix」をつなぐと、どこを間違えたか見られます。</p>`;
       view.innerHTML = html;
       prev = Object.fromEntries(rows.filter((r) => r.v != null).map((r) => [r.m.nodeId, r.v]));
     }

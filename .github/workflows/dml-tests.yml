@@ -24,3 +24,21 @@ jobs:
         run: for f in $(find games/data-mining-lab -name '*.js' -o -name '*.mjs'); do node --check "$f" || exit 1; done
       - name: ユニットテスト
         run: node --test games/data-mining-lab/tests/*.test.mjs
+
+  crosscheck:
+    # 第三者検証：ダミーデータで JS 実装の計算結果を NumPy / SciPy / scikit-learn / pandas と照合する
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 参照実装を入れる
+        run: pip install numpy==2.5.3 scipy==1.18.1 scikit-learn==1.10.0 pandas==3.0.5
+      - name: 照合
+        run: |
+          node games/data-mining-lab/tests/crosscheck/gen.mjs > cases.json
+          python3 games/data-mining-lab/tests/crosscheck/check.py cases.json

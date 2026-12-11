@@ -597,3 +597,5 @@ table.score tr.sub > td { background: var(--card); }
 .mt-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .mt-legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .mt-legend .tri { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid #f97316; display: inline-block; }
+.col-row.as-class { background: color-mix(in srgb, var(--blue) 8%, transparent); border-radius: 8px; padding: 6px 8px; margin-top: 4px; }
+.col-row.as-class small { color: var(--sub); }

@@ -156,7 +156,8 @@ export function regressionMetrics(actual, pred) {
   }
   let pe = 0, pn = 0;
   for (let i = 0; i < actual.length; i++) if (isNum(actual[i]) && isNum(pred[i]) && actual[i] !== 0) { pe += Math.abs((actual[i] - pred[i]) / actual[i]); pn++; }
-  return { rmse: n ? Math.sqrt(se / n) : NaN, mae: n ? ae / n : NaN, r2: st ? 1 - se / st : NaN, mape: pn ? pe / pn : null, n };
+  // 定義できない指標（行がない・目的変数が全部同じで R² の分母が 0）は NaN ではなく null（画面では「—」）
+  return { rmse: n ? Math.sqrt(se / n) : null, mae: n ? ae / n : null, r2: st ? 1 - se / st : null, mape: pn ? pe / pn : null, n };
 }
 
 /** k 分割の割り当て（クラスごとに混ぜて層化） */

@@ -18,7 +18,9 @@ export function encodeMatrix(rows, columns, features, target, task, classes) {
 export function fitTree({ rows, columns, features, target, task, params, classes }) {
   const cls = task === "classification";
   const M = params.shared || encodeMatrix(rows, columns, features, target, task, classes);
-  const { enc, Xc, y, binary } = M;
+  const { enc, Xc, binary } = M;
+  // 回帰は目的変数の平均を引いた値で不純度を計算する（1e9 のような大きな値でも二乗和が桁落ちしない）
+  const y = cls ? M.y : (M.yc ||= (() => { let s = 0; for (const v of M.y) s += v; const m = s / M.y.length; M.ym = m; return Float64Array.from(M.y, (v) => v - m); })());
   const maxDepth = Math.max(1, params.maxDepth ?? 4);
   if (!enc.dim) return { predict: () => ({ value: null }), predictVec: () => ({ value: null }), info: { root: { n: 0 }, leaves: 0, depth: 0, importance: {} } };
   const minLeaf = Math.max(1, params.minSamples ?? 5);
@@ -38,7 +40,7 @@ export function fitTree({ rows, columns, features, target, task, params, classes
     }
     let s = 0;
     for (const i of idx) s += y[i];
-    return { value: s / idx.length };
+    return { value: s / idx.length + M.ym };
   };
   const gini = (c, n) => { let g = 1; for (let k = 0; k < K; k++) g -= (c[k] / n) ** 2; return g * n; };
   const impurity = (idx) => {
@@ -51,7 +53,9 @@ export function fitTree({ rows, columns, features, target, task, params, classes
   function bestSplit(idx) {
     const n = idx.length, parent = impurity(idx);
     let best = null;
-    const consider = (j, thr, imp) => { const gain = parent - imp; if (gain > 1e-9 && (!best || gain > best.gain)) best = { j, thr, gain }; };
+    // 改善量のしきい値は親の不純度に対する相対値（目的変数の単位に依存しない。丸め誤差による無意味な分割も防ぐ）
+    const minGain = Math.max(1e-12 * parent, Number.MIN_VALUE);
+    const consider = (j, thr, imp) => { const gain = parent - imp; if (gain > minGain && (!best || gain > best.gain)) best = { j, thr, gain }; };
     if (mtry < enc.dim) for (let i = 0; i < mtry; i++) { const t = i + Math.floor(rnd() * (enc.dim - i)); [dims[i], dims[t]] = [dims[t], dims[i]]; }
     for (let q = 0; q < mtry; q++) {
       const j = dims[q], col = Xc[j];

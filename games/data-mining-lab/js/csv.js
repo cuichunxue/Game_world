@@ -1,6 +1,6 @@
 // csv.js — CSV の読み込みと型推定（DOM に依存しない。テストと Worker からも使える）
 // 実務の CSV に対応：BOM・引用符内の改行・区切り文字の自動判定・Shift_JIS・桁区切り（1,234）・通貨（¥1,200 / 1200円）・
-// 全角数字・パーセント・日付（2024/1/5 → 2024-01-05 に正規化）
+// 全角数字・会計の負数（(1,000)・▲1,000）・パーセント・日付（2024/1/5 → 2024-01-05 に正規化）
 
 export class DataError extends Error { name = "UserError"; }
 
@@ -68,6 +68,7 @@ export function parseNum(raw) {
   if (!s) return NaN;
   let neg = false;
   if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); } // 会計表記 (1,200)
+  else if (/^[▲△]/.test(s)) { neg = true; s = s.slice(1).trim(); } // 会計表記 ▲1,200・△1,200（日本の決算書・帳票）
   s = s.replace(/^[¥￥$€£]\s*/, "").replace(/\s*(円|%|％)$/, "");
   if (/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
   if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return NaN;
@@ -82,9 +83,18 @@ export function normDate(raw) {
   if (!m) return null;
   const [, y, mo, d, hh, mm] = m;
   if (+mo < 1 || +mo > 12 || +d < 1 || +d > 31) return null;
+  const dt = new Date(Date.UTC(+y, +mo - 1, +d));
+  if (dt.getUTCMonth() !== +mo - 1 || dt.getUTCDate() !== +d) return null; // 2月30日などの存在しない日付
+  if (hh != null && (+hh > 23 || +mm > 59)) return null;
   const p = (x) => String(x).padStart(2, "0");
   return `${y}-${p(mo)}-${p(d)}` + (hh != null ? ` ${p(hh)}:${mm}` : "");
 }
+
+// 識別子（コード・番号）とみなす列名。数値の大小に意味がないので、カテゴリとして扱い、モデルには使わない
+const ID_RE = [/(?<![a-z])(id|no|code)\.?$/i, /^(id|no)([_\s-]|$)/i, /(番号|コード|ＩＤ)$/];
+const ID_NAME = { test: (n) => ID_RE.some((r) => r.test(n.trim())) };
+/** 先頭が 0 の整数（郵便番号・社員番号「007」など）や 16 桁以上の数字（カード番号など）は、数値にすると情報が壊れる */
+const isCodeLike = (s) => { const t = Z2H(s); return /^0\d+$/.test(t) || /^\d{16,}$/.test(t); };
 
 /** 型を推定してデータ形式 {columns, rows} に変換 */
 export function toTable(cells, header = true) {
@@ -104,15 +114,16 @@ export function toTable(cells, header = true) {
       if (isNA(s)) continue;
       any = true;
       uniq.add(s);
-      if (num && !Number.isFinite(parseNum(s))) num = false;
-      if (date && !normDate(s)) date = false;
+      if (num && (!Number.isFinite(parseNum(s)) || isCodeLike(s))) num = false;
+      if (date && !normDate(s) && !DATE_RE.test(s)) date = false; // 形が日付なら、2月30日のような誤記があっても日付の列とみなす（その値は欠損）
       if (!num && !date && uniq.size > 5000) break;
     }
-    if (num && any) return { name, type: "num" };
+    if (num && any && !ID_NAME.test(name)) return { name, type: "num" };
     if (date && any) return { name, type: "cat", date: true, ignore: true }; // 日付は「列の計算」で年・月などに分けて使う
     const values = [...uniq].sort((a, b) => a.localeCompare(b, "ja", { numeric: true }));
     const col = { name, type: "cat", values };
     if (values.length > 30 && values.length > body.length * 0.6) col.ignore = true; // 名前・ID のような列はモデルに使わない
+    if (ID_NAME.test(name) && values.length > Math.min(30, body.length * 0.5)) col.ignore = true; // 「顧客ID」「社員番号」など
     return col;
   });
   const rows = body.map((r) => {

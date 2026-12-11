@@ -146,7 +146,7 @@ games/<id>/       各ゲーム（index.html）
 - 計算は Web Worker で実行（1 万行のランダムフォレスト学習が 1 秒未満）
 - ガイドツアー・チャレンジ・バッジ・用語集、利用者別の導線（[JOURNEY.md](games/data-mining-lab/JOURNEY.md)）
 - データはブラウザの外に送信しません（保存は localStorage と JSON ファイル）
-- テスト：`node --test games/data-mining-lab/tests/*.test.mjs`（GitHub Actions でも自動実行）
+- テスト：`node --test games/data-mining-lab/tests/*.test.mjs`（単体・再発防止・ファジング）と、NumPy / SciPy / scikit-learn / pandas との照合（`tests/crosscheck/`）。どちらも GitHub Actions で自動実行。結果は [第三者検証レポート](games/data-mining-lab/VERIFICATION.md)
 
 ## ローカルで確認
 

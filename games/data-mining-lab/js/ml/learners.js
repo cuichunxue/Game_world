@@ -24,7 +24,7 @@ export function fit(kind, params, data, { classes, features } = {}) {
   const task = taskOf(data);
   if (!task) throw new MLError("目的変数が設定されていません。「Select Columns」で当てたい列（目的変数）を選んでください。");
   if (!L.tasks.includes(task)) {
-    throw new MLError(`${L.name}は${L.tasks.map((t) => TASK_JA[t]).join("・")}に使います。目的変数「${data.target}」は${task === "regression" ? "数値" : "カテゴリ"}なので、${task === "regression" ? "線形回帰・ランダムフォレスト・kNN・決定木" : "ランダムフォレスト・ロジスティック回帰・kNN・決定木・ナイーブベイズ"}を使ってください。`);
+    throw new MLError(`${L.name}は${L.tasks.map((t) => TASK_JA[t]).join("・")}に使います。目的変数「${data.target}」は${task === "regression" ? "数値" : "カテゴリ"}なので、${task === "regression" ? "線形回帰・ランダムフォレスト・kNN・決定木" : "ランダムフォレスト・ロジスティック回帰・kNN・決定木・ナイーブベイズ"}を使ってください。${task === "regression" ? "0/1 のような区分を表す数値なら、「Select Columns」で「分類として扱う」をオンにすると分類のモデルが使えます。" : ""}`);
   }
   features ||= featureNames(data);
   if (!features.length) throw new MLError("学習に使う列（特徴量）がありません。「Select Columns」で列を選んでください。");
