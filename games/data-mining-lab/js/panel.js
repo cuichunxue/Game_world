@@ -3,17 +3,38 @@ import { engine } from "./engine.js";
 import { bus, store, select, clearSelection, modeFromEvent, setFilter, clearFilter } from "./store.js";
 import { h, esc } from "./util.js";
 import { helpBtn } from "./glossary.js";
-import { CATEGORIES } from "./registry.js";
+import { CATEGORIES, getDef } from "./registry.js";
+import { suggestionsFor } from "./assist.js";
 
 const panels = new Map(); // nodeId → { win, inst, body }
 let layer = null, zTop = 10, cascade = 0;
 
 export function initPanels(el) {
   layer = el;
-  bus.on("node:output", (n) => { const p = panels.get(n.id); if (p) safe(() => p.inst?.update?.()); });
+  bus.on("node:output", (n) => { const p = panels.get(n.id); if (p) { safe(() => p.inst?.update?.()); renderNext(p, n); } });
   bus.on("node:status", (n) => { const p = panels.get(n.id); if (p) status(p, n); });
   bus.on("node:reset", (n) => { if (panels.has(n.id)) rebuild(n); });
   bus.on("node:remove", (n) => closePanel(n.id));
+  const refresh = () => { for (const [id, p] of panels) renderNext(p, engine.get(id)); };
+  bus.on("link:add", refresh);
+  bus.on("link:remove", refresh);
+}
+
+/** 次のおすすめ（つないで開く）— 初心者の「次に何をつなぐ？」を解消 */
+function renderNext(p, node) {
+  const bar = p.win.querySelector(".pn-next");
+  if (!bar || !node) return;
+  const list = suggestionsFor(node);
+  bar.hidden = !list.length;
+  bar.innerHTML = "";
+  if (!list.length) return;
+  bar.append(h("span", { class: "nx-label" }, "次はこれ →"), ...list.map((s) => {
+    const d = getDef(s.type);
+    const b = h("button", { type: "button", class: "nx-btn" + (s.existing ? " on" : ""), title: s.existing ? `つながっている ${d.name} を開く` : `${d.name} を追加して自動でつなぎ、開きます` },
+      h("span", { "aria-hidden": "true" }, d.icon), h("b", {}, s.why), h("small", {}, s.existing ? "開く" : d.name));
+    b.addEventListener("click", () => bus.emit("suggest", { node, type: s.type, toPort: s.toPort }));
+    return b;
+  }));
 }
 const safe = (fn) => { try { fn(); } catch (e) { console.error(e); } };
 
@@ -56,6 +77,12 @@ export function openPanel(node, pos) {
   if (!node) return;
   const existing = panels.get(node.id);
   if (existing) { focus(existing.win); return existing; }
+  // 開きすぎて重なり合わないよう、画面の広さに応じて一番うしろのパネルから閉じる
+  const max = innerWidth < 760 ? 1 : innerWidth < 1500 ? 3 : 4;
+  while (panels.size >= max) {
+    const [oldId] = [...panels].sort((a, b) => (+a[1].win.style.zIndex || 0) - (+b[1].win.style.zIndex || 0))[0];
+    closePanel(oldId);
+  }
   const def = node.def;
   const cat = CATEGORIES.find((c) => c.id === def.category);
   const body = h("div", { class: "pn-body" });
@@ -68,7 +95,8 @@ export function openPanel(node, pos) {
       h("button", { type: "button", class: "pn-close", "aria-label": "閉じる", title: "閉じる（Esc）" }, "×")),
     h("p", { class: "pn-desc" }, def.desc),
     h("div", { class: "pn-msg", hidden: true }),
-    body);
+    body,
+    h("footer", { class: "pn-next", hidden: true }));
   layer.append(win);
   const size = def.panelSize || [560, 420];
   const W = Math.min(size[0], innerWidth - 24), H = Math.min(size[1], innerHeight - 90);
@@ -91,6 +119,7 @@ export function openPanel(node, pos) {
   panels.set(node.id, p);
   safe(() => { p.inst = def.renderPanel?.(body, api) || null; p.inst?.update?.(); });
   status(p, node);
+  renderNext(p, node);
 
   // ドラッグで移動
   const head = win.querySelector(".pn-head");

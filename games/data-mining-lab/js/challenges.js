@@ -2,6 +2,7 @@
 import { bus } from "./store.js";
 import { lsGet, lsSet, toast, confetti, esc } from "./util.js";
 import { award } from "./badges.js";
+import { engine } from "./engine.js";
 
 const KEY = "dml:challenges";
 let titanicRoot = null;
@@ -47,13 +48,15 @@ export const CHALLENGES = [
 
 export const done = () => lsGet(KEY, {});
 export function complete(id) {
+  if (engine.pristine) return; // サンプル・共有リンクを開いただけでは達成にしない
   const d = done();
   if (d[id]) return;
   d[id] = Date.now();
   lsSet(KEY, d);
   const c = CHALLENGES.find((x) => x.id === id);
   confetti(120);
-  toast(`<span class="badge-toast"><b>${c.icon}</b><span>チャレンジ達成！<strong>${esc(c.title)}</strong></span></span>`, { html: true, type: "badge", ms: 4200 });
+  const next = CHALLENGES.find((x) => !d[x.id]);
+  toast(`<span class="badge-toast"><b>${c.icon}</b><span>チャレンジ達成！<strong>${esc(c.title)}</strong>${next ? `<small>次のおすすめ：${next.icon} ${esc(next.title)}（上の🚩から）</small>` : "<small>全チャレンジ制覇！おめでとう 🎉</small>"}</span></span>`, { html: true, type: "badge", ms: 5200 });
   award("challenger");
   if (CHALLENGES.every((x) => d[x.id])) award("challenge-all");
   bus.emit("challenge:done", c);
@@ -80,9 +83,10 @@ export function renderChallenges(el) {
   const d = done();
   el.innerHTML = `<p class="pn-note">${Object.keys(d).length} / ${CHALLENGES.length} 達成。条件を満たすと自動で判定されます。</p><ul class="chal">${CHALLENGES.map((c) => `<li class="${d[c.id] ? "done" : ""}">
     <span class="ci">${c.icon}</span><div><h4>${esc(c.title)} ${d[c.id] ? '<span class="ok">✔ 達成</span>' : ""}</h4><p>${esc(c.goal)}</p>
-    <details><summary>ヒント</summary><p>${esc(c.hint)}</p></details>
+    <div class="ch-act"><button type="button" class="mini-btn primary" data-start="${c.id}">▶ やってみる</button><details><summary>ヒント</summary><p>${esc(c.hint)}</p></details></div>
     ${c.quiz && !d[c.id] ? `<div class="quiz" data-q="${c.id}">${c.quiz.map((o) => `<label><input type="radio" name="q-${c.id}" value="${esc(o)}">${esc(o)}</label>`).join("")}<button type="button" class="mini-btn" data-answer="${c.id}">答える</button><span class="qmsg" role="status"></span></div>` : ""}
   </div></li>`).join("")}</ul>`;
+  el.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => bus.emit("challenge:start", CHALLENGES.find((x) => x.id === b.dataset.start))));
   el.querySelectorAll("[data-answer]").forEach((b) => b.addEventListener("click", () => {
     const box = b.closest(".quiz"), v = box.querySelector("input:checked")?.value, msg = box.querySelector(".qmsg");
     if (!v) { msg.textContent = "答えを選んでください。"; return; }

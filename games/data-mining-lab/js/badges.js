@@ -1,4 +1,5 @@
 // badges.js — ED-03 バッジ：チャレンジ達成や初めての操作で獲得し、localStorage に記録する
+import { engine } from "./engine.js";
 import { bus, store } from "./store.js";
 import { lsGet, lsSet, toast, esc } from "./util.js";
 
@@ -40,16 +41,16 @@ export function award(id) {
 
 export function initBadges() {
   let helps = 0;
-  bus.on("node:add", () => award("first-widget"));
-  bus.on("link:add", () => award("first-link"));
+  bus.on("node:add", () => { if (!engine.loading) award("first-widget"); });
+  bus.on("link:add", () => { if (!engine.loading) award("first-link"); });
   bus.on("user:select", ({ count }) => count && award("first-select"));
-  bus.on("model:trained", () => award("first-model"));
+  bus.on("model:trained", () => { if (!engine.pristine) award("first-model"); });
   bus.on("score", ({ pred }) => {
-    if (pred.kind !== "cv") return;
+    if (pred.kind !== "cv" || engine.pristine) return;
     award("first-score");
     if (pred.models.some((m) => m.metrics?.acc >= 0.9)) award("acc90");
   });
-  bus.on("record", () => award("record"));
+  bus.on("record", () => { if (!engine.pristine) award("record"); });
   bus.on("kmeans:play", () => award("kmeans"));
   bus.on("tree:grown", () => award("tree"));
   bus.on("whatif:flip", () => award("whatif"));

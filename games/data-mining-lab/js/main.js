@@ -31,7 +31,8 @@ import { $, h, esc, fmt, toast, lsGet, lsSet, download, debounce, confetti, shap
 import { numValues, mean } from "./ml/stats.js";
 import { initBadges, badgesHTML, earned, BADGES } from "./badges.js";
 import { initChallenges, renderChallenges, done as chDone, CHALLENGES } from "./challenges.js";
-import { startTour, tourSeen } from "./tour.js";
+import { startTour } from "./tour.js";
+import { connectNew, readDropped, buildCSV, shareState, encodeState, decodeState, STARTERS } from "./assist.js";
 import { glossaryList } from "./glossary.js";
 
 const SAVE_KEY = "dml:workflow";
@@ -91,11 +92,45 @@ $("#palToggle").addEventListener("click", () => document.body.classList.toggle("
 
 /* ---------- キャンバスとパネル ---------- */
 initPanels($("#panels"));
-const canvas = createCanvas($("#canvas"), { onOpen: (n) => { openPanel(n); document.body.classList.remove("pal-open"); } });
+const canvas = createCanvas($("#canvas"), { onOpen: (n) => { openPanel(n); document.body.classList.remove("pal-open"); }, onFiles: (files) => importFiles(files) });
+// 入口の4ルート
+const csvInput = h("input", { type: "file", accept: ".csv,.tsv,.txt,text/csv", class: "sr-only", tabindex: "-1" });
+document.body.append(csvInput);
+csvInput.addEventListener("change", () => { importFiles(csvInput.files); csvInput.value = ""; });
 canvas.emptyEl.addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "demo") loadDemo();
-  if (act === "tour") startTour(true);
+  if (act === "tour") startTour(true, 1);
+  if (act === "csv") csvInput.click();
+  if (act === "challenge") openChallenges();
+});
+
+/** CSV／JSON の取り込み（ドロップ・入口ボタン） */
+async function importFiles(files, at) {
+  const f = files?.[0];
+  if (!f) return;
+  try {
+    const r = await readDropped(f);
+    if (r.kind === "workflow") {
+      if (!Array.isArray(r.state.widgets) || !Array.isArray(r.state.links)) throw new Error("ワークフローの JSON ファイルではないようです。");
+      if (engine.nodes.size && !confirm(`今のキャンバスを「${f.name}」に置き換えますか？（Ctrl+Z で戻せます）`)) return;
+      closeAllPanels(); engine.clear(); engine.load(r.state);
+      setTimeout(() => canvas.fit(), 50);
+      return toast(`「${f.name}」を読み込みました。`);
+    }
+    const { file, table } = buildCSV(r, at || canvas.freeSpot());
+    setTimeout(() => { canvas.fit(); openPanel(file); openPanel(table); }, 60);
+    const d = engine.get(file.id);
+    toast(`「${f.name}」を読み込みました${r.encoding === "Shift_JIS" ? "（Excel の日本語 CSV として読み込み）" : ""}。パネル下の「次はこれ →」で分析を続けられます。`, { ms: 4800 });
+    if (d.status === "error") toast(d.message, { type: "error" });
+  } catch (err) { toast(err.message || "ファイルを読み込めませんでした。", { type: "error" }); }
+}
+
+/** パネルの「次はこれ →」：追加して自動でつなぎ、開く */
+bus.on("suggest", ({ node, type, toPort }) => {
+  const n = connectNew(node, type, canvas.freeSpot, toPort);
+  canvas.select({ kind: "node", id: n.id });
+  setTimeout(() => openPanel(engine.get(n.id)), 30);
 });
 
 /* ---------- 上部バー：選択状況・モード・グループ・絞り込み ---------- */
@@ -161,6 +196,18 @@ $("#newBtn").addEventListener("click", () => {
   engine.clear();
 });
 $("#saveBtn").addEventListener("click", saveJSON);
+// リンクで共有（講師→受講者など）。CSV の中身と、その編集値は含めない
+$("#shareBtn").addEventListener("click", async () => {
+  if (!engine.nodes.size) return toast("共有するワークフローがありません。", { type: "warn" });
+  const { state, hasFile } = shareState();
+  const url = `${location.origin}${location.pathname}#wf=${await encodeState(state)}`;
+  let copied = false;
+  try { await navigator.clipboard.writeText(url); copied = true; } catch { /* 下で表示 */ }
+  if (!copied) prompt("このリンクをコピーして共有してください", url);
+  else toast("共有リンクをコピーしました。開くと同じワークフローが組み上がります。", { ms: 3600 });
+  if (hasFile) toast("🔒 CSV の中身はリンクに含めていません。受け取った人は File でファイルを選び直します。", { type: "warn", ms: 5200 });
+  bus.emit("shared");
+});
 function saveJSON() {
   const s = engine.serialize();
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
@@ -231,11 +278,12 @@ function loadDemo() {
       { from: "n1", fromPort: "Data", to: "n10", toPort: "Data" },
     ],
   });
+  engine.markPristine();
   setTimeout(() => {
     canvas.fit();
     const W = innerWidth;
     openPanel(engine.get("n3"), W > 1100 ? { x: W - 1120, y: 70 } : undefined);
-    openPanel(engine.get("n2"), W > 1100 ? { x: W - 700, y: 120 } : undefined);
+    if (W >= 760) openPanel(engine.get("n2"), W > 1100 ? { x: W - 700, y: 120 } : undefined);
   }, 80);
   toast("サンプルのワークフローを読み込みました。散布図で点を囲むと、表が光ります。", { ms: 4200 });
 }
@@ -252,12 +300,25 @@ bus.on("badge", syncCounts);
 bus.on("challenge:done", syncCounts);
 syncCounts();
 $("#tourBtn").addEventListener("click", () => startTour(false));
-$("#chBtn").addEventListener("click", () => {
+let chWin = null;
+function openChallenges() {
+  if (chWin?.win.isConnected) return chWin.win.focus();
   const body = h("div", { class: "pn-body scroll" });
   renderChallenges(body);
-  const w = floatWindow("🚩 チャレンジ", body, { width: 600, height: 520 });
+  chWin = floatWindow("🚩 チャレンジ", body, { width: 600, height: 520 });
   const off = bus.on("challenge:done", () => renderChallenges(body));
-  w.win.onclose = off;
+  chWin.win.onclose = off;
+}
+$("#chBtn").addEventListener("click", openChallenges);
+// ガイドを終えたら、次の目標（チャレンジ）へ
+bus.on("tour:done", () => setTimeout(() => { openChallenges(); toast("ガイド完了！ 次はチャレンジで腕試ししてみよう 🚩", { type: "badge", ms: 4000 }); }, 900));
+// チャレンジの「やってみる」：必要な部品だけ置いた状態から
+bus.on("challenge:start", (c) => {
+  if (engine.nodes.size && !confirm(`「${c.title}」の準備をします。今のキャンバスは置き換わります（Ctrl+Z で戻せます）。`)) return;
+  closeAllPanels(); engine.clear(); engine.load(STARTERS[c.id]);
+  chWin?.win.querySelector(".pn-close")?.click();
+  setTimeout(() => canvas.fit(), 60);
+  toast(`🚩 ${c.title}：${c.hint}`, { ms: 9000 });
 });
 $("#badgeBtn").addEventListener("click", () => {
   const body = h("div", { class: "pn-body scroll", html: badgesHTML() });
@@ -287,11 +348,23 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ---------- 起動 ---------- */
+// GAME WORLD の中（iframe）で開かれたときは、ロゴで外側ごと戻る
+if (window.top !== window.self) $(".brand").target = "_top";
 const saved = lsGet(SAVE_KEY, null);
 if (saved?.widgets?.length) {
   engine.load(saved, { resetHistory: true });
   setTimeout(() => canvas.fit(), 60);
 } else engine.commit();
 syncHistory();
-if (!tourSeen()) setTimeout(() => startTour(true), 500);
+// 共有リンクで開かれた → そのワークフローを組み上げる（前の作業は Ctrl+Z で戻せる）
+if (location.hash.startsWith("#wf=")) {
+  decodeState(location.hash.slice(4)).then((s) => {
+    if (!Array.isArray(s.widgets)) throw new Error();
+    closeAllPanels(); engine.load(s); engine.markPristine();
+    setTimeout(() => canvas.fit(), 60);
+    const needFile = s.widgets.some((w) => w.type === "file");
+    toast(`共有されたワークフローを開きました。${needFile ? "File をダブルクリックして、CSV を選んでください。" : "ウィジェットをダブルクリックして中を見てみよう。"}`, { ms: 5000 });
+  }).catch(() => toast("共有リンクが壊れているようです。", { type: "error" }))
+    .finally(() => history.replaceState(null, "", location.pathname + location.search));
+} else if (saved?.widgets?.length) toast("前回の作業を復元しました。白紙から始めるときは「🗒️ 新規」を押します。", { ms: 3800 });
 window.__dml = { engine, store, bus, open: (id) => openPanel(engine.get(id)) }; // デバッグ用

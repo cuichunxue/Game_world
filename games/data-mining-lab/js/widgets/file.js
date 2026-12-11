@@ -83,6 +83,15 @@ export function guessTarget(columns) {
 
 const cache = { key: "", val: null };
 
+/** 文字コードを自動判定して CSV を文字列に（UTF-8 で読めなければ Excel の日本語 CSV＝Shift_JIS とみなす） */
+export function decodeCSV(buf, encoding = "auto") {
+  if (encoding !== "auto") {
+    try { return { text: new TextDecoder(encoding.toLowerCase()).decode(buf), encoding }; } catch { /* 下で自動判定 */ }
+  }
+  try { return { text: new TextDecoder("utf-8", { fatal: true }).decode(buf).replace(/^\uFEFF/, ""), encoding: "UTF-8" }; }
+  catch { return { text: new TextDecoder("shift_jis").decode(buf), encoding: "Shift_JIS" }; }
+}
+
 register({
   type: "file", name: "File", category: "data", icon: "📄", source: true,
   desc: "CSV ファイルを読み込みます。データはこのパソコンの中だけで処理し、外部には送りません。",
@@ -110,18 +119,16 @@ register({
     const read = (file) => {
       if (!file) return;
       if (file.size > 30e6) { bus.emit("toast", { msg: "ファイルが大きすぎます（30MB まで）。", type: "error" }); return; }
-      const fr = new FileReader();
-      fr.onload = () => {
-        api.node.state.buf = fr.result;
-        decode();
-        api.set({ fileName: file.name, target: "__auto" });
-      };
-      fr.readAsArrayBuffer(file);
+      file.arrayBuffer().then((buf) => {
+        const { text, encoding } = decodeCSV(buf);
+        api.node.state.buf = buf;
+        api.node.params.$text = text;
+        api.node.params.encoding = encoding;
+        enc.querySelector("select").value = encoding;
+        api.set({ fileName: file.name, target: "__auto", encoding });
+      });
     };
-    const decode = () => {
-      try { api.node.params.$text = new TextDecoder(api.params.encoding.toLowerCase()).decode(api.node.state.buf); }
-      catch { api.node.params.$text = new TextDecoder("utf-8").decode(api.node.state.buf); }
-    };
+    const decode = () => { api.node.params.$text = decodeCSV(api.node.state.buf, api.params.encoding).text; };
     fileInput.addEventListener("change", () => read(fileInput.files[0]));
     drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
     drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });

@@ -8,19 +8,26 @@ import { openMenu } from "./charts/table.js";
 
 const NODE_W = 96, R_L = 18, R_R = 78, R_CY = 30, PORT_GAP = 20;
 
-export function createCanvas(root, { onOpen }) {
+export function createCanvas(root, { onOpen, onFiles }) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.id = "links";
   const temp = document.createElementNS(svg.namespaceURI, "path");
   temp.setAttribute("class", "link temp");
   const world = h("div", { id: "world" });
   world.append(svg);
-  const empty = h("div", { class: "canvas-empty" },
+  // 入口：利用者のタイプ別に4つの始め方（はじめて／すぐ体験／自分のデータ／腕試し）
+  const route = (act, icon, title, sub) => h("button", { type: "button", class: `ce-route r-${act}`, "data-act": act },
+    h("span", { class: "cr-icon", "aria-hidden": "true" }, icon), h("b", {}, title), h("small", {}, sub));
+  const empty = h("div", { class: "canvas-empty", role: "region", "aria-label": "始め方を選ぶ" },
     h("div", { class: "ce-art", "aria-hidden": "true" }, "🧪"),
-    h("p", { html: "左のパレットから<b>ウィジェット</b>をドラッグして置き、<br>右の●（出力）から左の●（入力）へ線を引いてつなぎます。" }),
-    h("div", { class: "ce-actions" },
-      h("button", { class: "btn primary", type: "button", "data-act": "demo" }, "サンプルのワークフローで始める"),
-      h("button", { class: "btn", type: "button", "data-act": "tour" }, "ガイドを見る")));
+    h("h2", { class: "ce-title" }, "どこから始める？"),
+    h("p", { class: "ce-mobile" }, "📱 スマホでは「完成例をさわる」がおすすめ。組み立てはパソコンが快適です。"),
+    h("div", { class: "ce-routes" },
+      route("tour", "🧭", "ガイド付きで作る", "はじめての方・3分"),
+      route("demo", "⚡", "完成例をさわる", "グラフと表の連動をすぐ体験"),
+      route("csv", "📄", "自分の CSV で分析", "ファイルを選ぶ／ここへドロップ"),
+      route("challenge", "🚩", "チャレンジに挑戦", "7つのお題で腕試し")),
+    h("p", { class: "ce-foot" }, "自分で組むときは、左のパレットからウィジェットを置き、右の●（出力）から左の●（入力）へ線を引きます。🔒 データは外部に送信されません。"));
   root.append(world, empty, h("div", { class: "zoom-ctl" },
     h("button", { type: "button", "data-z": "in", title: "拡大", "aria-label": "拡大" }, "＋"),
     h("button", { type: "button", "data-z": "out", title: "縮小", "aria-label": "縮小" }, "－"),
@@ -277,12 +284,19 @@ export function createCanvas(root, { onOpen }) {
   });
 
   // パレットからのドロップ
-  root.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("application/x-widget")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+  // パレットからのドロップ／CSV・JSON ファイルのドロップ（Orange と同じく、ファイルを落とせば読み込む）
+  root.addEventListener("dragover", (e) => {
+    const t = e.dataTransfer.types;
+    if (t.includes("application/x-widget") || t.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; root.classList.toggle("file-over", t.includes("Files")); }
+  });
+  root.addEventListener("dragleave", (e) => { if (!root.contains(e.relatedTarget)) root.classList.remove("file-over"); });
   root.addEventListener("drop", (e) => {
+    root.classList.remove("file-over");
+    const w = toWorld(e.clientX, e.clientY);
+    if (e.dataTransfer.files?.length) { e.preventDefault(); onFiles?.(e.dataTransfer.files, { x: Math.round(w.x - NODE_W / 2), y: Math.round(w.y - R_CY) }); return; }
     const type = e.dataTransfer.getData("application/x-widget");
     if (!type) return;
     e.preventDefault();
-    const w = toWorld(e.clientX, e.clientY);
     const n = engine.addNode(type, Math.round(w.x - NODE_W / 2), Math.round(w.y - R_CY));
     select({ kind: "node", id: n.id });
   });

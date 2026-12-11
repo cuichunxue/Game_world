@@ -285,10 +285,16 @@ function serialize() {
 }
 function load(state, { resetHistory = false } = {}) {
   store.edits = state.edits && typeof state.edits === "object" ? state.edits : {};
-  applyState(state);
+  engine.loading = true; // 読み込み中の追加は「自分で置いた」扱いにしない（バッジなど）
+  try { applyState(state); } finally { engine.loading = false; }
   for (const n of nodes.values()) if (n.def.source) invalidate(n.id);
   if (resetHistory) { hist.stack = []; hist.index = -1; hist.lastKey = ""; }
   commit();
+}
+/** 完成済みのワークフロー（サンプル・共有リンク）を開いた直後は「自分で達成」扱いにしない。何か操作したら解除 */
+function markPristine() {
+  engine.pristine = true;
+  const off = bus.on("history", () => { engine.pristine = false; off(); });
 }
 function clear() {
   for (const id of [...nodes.keys()]) removeNode(id, { silent: true });
@@ -300,9 +306,9 @@ function clear() {
 bus.on("edits", () => { for (const n of nodes.values()) if (n.def.source) invalidate(n.id); bus.emit("changed"); });
 
 export const engine = {
-  nodes, get links() { return links; }, STATUS_JA,
+  nodes, get links() { return links; }, STATUS_JA, loading: false, pristine: false,
   addNode, removeNode, addLink, removeLink, checkLink, moveNode, setParams, invalidate,
-  commit, commitSoon, undo, redo, serialize, load, clear, snapshot,
+  commit, commitSoon, undo, redo, serialize, load, clear, snapshot, markPristine,
   canUndo: () => hist.index > 0, canRedo: () => hist.index < hist.stack.length - 1,
   get: (id) => nodes.get(id),
   byType: (type) => [...nodes.values()].filter((n) => n.type === type),

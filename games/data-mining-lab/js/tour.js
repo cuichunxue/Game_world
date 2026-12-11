@@ -10,7 +10,7 @@ const linked = (a, b) => engine.links.some((l) => engine.get(l.from)?.type === a
 
 const STEPS = [
   { text: "ようこそ「データ発見ラボ」へ！🧪<br>サンプルデータを使って、<b>表とグラフが連動する分析の流れ</b>を一緒に作りましょう（3分ほど）。", next: "はじめる" },
-  { text: "左のパレットから <b>サンプルデータ</b> をキャンバスへドラッグしてください。<br><small>クリックしても置けます。</small>", target: () => pal("sample"), done: () => !!nodeOf("sample"), on: "node:add" },
+  { text: "左のパレットから <b>サンプルデータ</b> をキャンバスへドラッグしてください。<br><small>クリック（スマホはタップ）でも置けます。</small>", target: () => pal("sample"), done: () => !!nodeOf("sample"), on: "node:add" },
   { text: "次は <b>Data Table</b>（表）を置きましょう。", target: () => pal("table"), done: () => !!nodeOf("table"), on: "node:add" },
   { text: "サンプルデータの<b>右の ●（出力）</b>から、Data Table の<b>左の ●（入力）</b>までドラッグして、線でつなぎます。", target: () => nodeOf("sample"), done: () => linked("sample", "table"), on: "link:add" },
   { text: "線の上を光の粒が流れましたね ✨<br><b>Data Table をダブルクリック</b>して表を開きましょう。", target: () => nodeOf("table"), on: "panel:open", done: (n) => n?.type === "table" },
@@ -74,10 +74,10 @@ function finish(skipped = false) {
   if (!skipped) bus.emit("tour:done");
 }
 
-export function startTour(fromStart = false) {
+export function startTour(fromStart = false, startAt = 0) {
   if (bubble) finish(true);
   const saved = lsGet(KEY, {});
-  step = fromStart || saved.done ? 0 : saved.step || 0;
+  step = fromStart || saved.done ? startAt : saved.step || 0;
   bubble = h("div", { class: "tour", role: "dialog", "aria-label": "ガイドツアー", "aria-live": "polite" },
     h("div", { class: "tb-text" }),
     h("div", { class: "tb-foot" },
