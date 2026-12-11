@@ -110,11 +110,45 @@ function sales() {
   return { name: "売上", rows, target: "リピート", catOrder: { "店舗": stores, "カテゴリ": cats, "天気": ["晴れ", "くもり", "雨"], "リピート": ["いいえ", "はい"] }, dateCols: ["日付"] };
 }
 
+/** 製造ライン（MT法の練習用）：正常時は項目どうしが連動。異常は「1つずつ見ると範囲内なのに、組み合わせがおかしい」ものを含む */
+function factory() {
+  const r = rng(315), rows = [];
+  const p2 = (n) => String(n).padStart(2, "0");
+  const N = 1200;
+  for (let i = 0; i < N; i++) {
+    const t = new Date(Date.UTC(2024, 2, 1) + i * 30 * 60000);
+    const L = gauss(r); // 負荷（隠れた共通要因）
+    let rpm = 1500 + 90 * L + 15 * gauss(r);
+    let cur = 12 + 1.4 * L + 0.25 * gauss(r);
+    let temp = 60 + 3.5 * L + 0.9 * gauss(r);
+    let pres = 0.80 + 0.04 * L + 0.012 * gauss(r);
+    let vib = 2.0 + 0.25 * L + 0.12 * gauss(r);
+    let flow = 30 + 1.8 * L + 0.5 * gauss(r);
+    const hum = 45 + 8 * gauss(r); // ノイズ項目（異常と無関係）
+    let ok = true;
+    if (r() < 0.05) {
+      ok = false;
+      const kind = Math.floor(r() * 4);
+      if (kind === 0) { cur += 1.4 + 1.2 * r(); rpm -= 50; vib += 0.35; }               // 軸受けの抵抗：回転は低いのに電流・振動が高い
+      else if (kind === 1) { vib += 0.45 + 0.5 * r(); temp += 2; rpm += 35; }           // 部品の摩耗：振動と温度がじわっと上がる
+      else if (kind === 2) { pres -= 0.05 + 0.05 * r(); flow += 2.2; cur -= 0.5; }     // 配管の漏れ：圧力が下がり流量が増える
+      else { temp += 3 + 3 * r(); cur -= 1.1; flow -= 1.3; }                              // 冷却不良：温度だけ高く、流量が少ない
+    }
+    rows.push({
+      "日時": `2024-${p2(t.getUTCMonth() + 1)}-${p2(t.getUTCDate())} ${p2(t.getUTCHours())}:${p2(t.getUTCMinutes())}`,
+      "回転数": Math.round(rpm), "電流": r1(cur * 10) / 10, "温度": r1(temp), "圧力": Math.round(pres * 1000) / 1000,
+      "振動": Math.round(vib * 100) / 100, "流量": r1(flow), "湿度": r1(hum), "判定": ok ? "正常" : "異常",
+    });
+  }
+  return { name: "製造ライン", rows, target: "判定", catOrder: { "判定": ["正常", "異常"] }, dateCols: ["日時"] };
+}
+
 export const SAMPLES = {
   iris: { label: "アヤメ", emoji: "🌸", desc: "3種類のアヤメの花の大きさ（150行）。分類の入門に。", make: iris },
   titanic: { label: "タイタニック風", emoji: "🚢", desc: "架空の乗客データ（800行）。生き残った人の特徴を探そう。年齢に欠損あり。", make: titanic },
   rent: { label: "家賃", emoji: "🏠", desc: "部屋の条件と家賃（500行）。数値を当てる「回帰」の練習に。", make: rent },
   sales: { label: "売上", emoji: "🛒", desc: "小売店の売上明細（3,000行・2024年）。集計・グラフ・リピート予測の練習に。日付あり。", make: sales },
+  factory: { label: "製造ライン", emoji: "🏭", desc: "設備のセンサー値（1,200行）。約5%が異常。MT法などの異常検知の練習に。", make: factory },
   big: { label: "1万行データ", emoji: "🗻", desc: "4つの群を持つ大きめのデータ（10,000行）。動きの軽さを体験。", make: big },
 };
 

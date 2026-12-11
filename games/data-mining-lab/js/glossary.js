@@ -4,6 +4,7 @@ import { bus } from "./store.js";
 
 const C = ["#3b82f6", "#f97316", "#10b981", "#e11d48"];
 const FIG = {
+  mt: `<svg viewBox="0 0 220 110" width="220" height="110"><ellipse cx="90" cy="58" rx="62" ry="22" transform="rotate(-30 90 58)" fill="${C[0]}" opacity=".15" stroke="${C[0]}"/>${[[60,80],[75,68],[90,60],[100,50],[115,42],[82,70],[105,52],[70,74],[120,36],[95,58]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${C[0]}"/>`).join("")}<path d="M150 74l5-8 5 8z" fill="${C[1]}"/><text x="162" y="74" font-size="10" fill="${C[1]}">異常（MD²大）</text><text x="20" y="104" font-size="10" fill="currentColor">楕円＝単位空間（正常のまとまり）</text></svg>`,
   cv: `<svg viewBox="0 0 220 96" width="220" height="96">${[0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3, 4].map((c) => `<rect x="${40 + c * 34}" y="${6 + r * 18}" width="32" height="14" rx="3" fill="${c === r ? C[1] : C[0]}" opacity="${c === r ? 1 : 0.35}"/>`).join("") + `<text x="34" y="${17 + r * 18}" text-anchor="end" font-size="10" fill="currentColor">${r + 1}回目</text>`).join("")}</svg><div class="fig-legend"><span style="color:${C[0]}">■</span>学習に使う　<span style="color:${C[1]}">■</span>テストに使う</div>`,
   overfit: `<svg viewBox="0 0 220 100" width="220" height="100"><path d="M10 90H210M10 90V8" stroke="currentColor" fill="none"/><path d="M14 70C60 40 120 30 206 22" stroke="${C[0]}" stroke-width="3" fill="none"/><path d="M14 72C60 45 100 40 130 48S180 70 206 82" stroke="${C[1]}" stroke-width="3" fill="none"/><text x="150" y="18" font-size="10" fill="${C[0]}">学習データの成績</text><text x="140" y="96" font-size="10" fill="${C[1]}">新しいデータの成績</text><text x="16" y="12" font-size="9" fill="currentColor">良い</text><text x="160" y="62" font-size="9" fill="currentColor">→ 複雑にしすぎ</text></svg>`,
   cm: `<svg viewBox="0 0 200 110" width="200" height="110"><text x="120" y="10" font-size="10" text-anchor="middle" fill="currentColor">予測</text><text x="10" y="70" font-size="10" fill="currentColor" transform="rotate(-90 10 70)">正解</text><rect x="70" y="16" width="48" height="40" fill="${C[2]}"/><rect x="122" y="16" width="48" height="40" fill="${C[3]}" opacity=".5"/><rect x="70" y="60" width="48" height="40" fill="${C[3]}" opacity=".5"/><rect x="122" y="60" width="48" height="40" fill="${C[2]}"/><text x="94" y="41" text-anchor="middle" font-size="11" fill="#fff">当たり</text><text x="146" y="85" text-anchor="middle" font-size="11" fill="#fff">当たり</text><text x="146" y="41" text-anchor="middle" font-size="11">はずれ</text><text x="94" y="85" text-anchor="middle" font-size="11">はずれ</text></svg>`,
@@ -54,6 +55,12 @@ export const GLOSSARY = {
   "OOB": { body: "Out-of-Bag。ランダムフォレストの各木は一部の行だけで学習するので、使われなかった行で成績を測れます。交差検証をしなくても目安の成績がわかります。" },
   "重要度": { body: "その列での分割が、どれだけ予測の迷い（不純度）を減らしたかの合計です。木のモデルで手軽に使えますが、値の種類が多い列が高めに出る傾向があります。" },
   "置換重要度": { body: "ある列の値をシャッフルして予測し直し、成績がどれだけ落ちるかで重要度を測ります。どのモデルにも使え、学習に使っていないデータで測ると信頼できます。" },
+  "MT法": { body: "マハラノビス・タグチ法。正常なデータのまとまり（単位空間）を基準に、新しいデータがどれだけ「いつもの状態」から外れているかを1つの数値（MD²）で表す異常検知の手法です。項目どうしの関係も見るので、1つずつ見ると範囲内なのに組み合わせがおかしい異常も見つけられます。品質工学で広く使われています。", fig: "mt" },
+  "単位空間": { body: "MT法で基準にする「正常なデータ」の集まりです。この平均・ばらつき・項目どうしの相関を物差しにします。異常が混ざらないよう、確かに正常なデータを選び、行数は項目数の3倍以上を目安にします。" },
+  "マハラノビス距離": { body: "項目どうしの相関まで考えに入れた「まとまりの中心からの距離」です。MT法では項目数で割った MD² を使い、正常データでは平均がおよそ 1 になります。数値が大きいほど異常の疑いが強くなります。" },
+  "しきい値": { body: "「ここを超えたら異常（陽性）」と判定する境目の値です。下げると見逃しは減りますが誤報が増え、上げるとその逆になります。MT法の自動しきい値は、正常データなら 99%（または 99.9%）が下に収まる値です。" },
+  "SN比": { body: "品質工学で「信号の強さ÷ばらつき」を dB で表したものです。MT法の項目選択では、異常データの MD² が大きいほど良い（望大特性）として、η＝−10·log10(1/MD² の平均) を使います。" },
+  "直交表": { body: "少ない実験回数で多くの要因の効果を公平に調べるための割り付け表です。MT法では各項目を「使う／使わない」に割り付けて計算し、それぞれの項目が SN 比をどれだけ上げるか（利得）を調べます。" },
 };
 
 export function helpBtn(term) {

@@ -555,3 +555,45 @@ table.score tr.sub > td { background: var(--card); }
 /* 選択中は選択ツールを優先し、ファイル操作はアイコンだけにする */
 @media (max-width: 1680px) { .topbar:has(.tb-group.sel:not(.no-sel)) .tb-group:first-of-type .tb-btn span { display: none; } }
 @media (max-width: 1640px) { .topbar:has(.tb-group.sel:not(.no-sel)) .tb-group.right .tb-btn span { display: none; } }
+
+/* ---------- MT法（異常検知） ---------- */
+.mt-kpi { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
+.mt-kpi .stat { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); min-width: 0; }
+.mt-kpi .stat span { font-size: 11px; color: var(--sub); display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.mt-kpi .stat b { font-size: 18px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.mt-kpi .stat small { font-size: 10.5px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-kpi .stat.warn b { color: #e11d48; }
+.mt-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mt-tools .pn-hint { margin: 0; }
+.mt-chart { flex: 0 0 220px; min-height: 180px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.mt-chart canvas { display: block; cursor: crosshair; touch-action: none; }
+.mt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mt-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.mt-card h4 { font-size: 13px; display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.mt-card .btn { margin-top: 8px; font-size: 12.5px; }
+.mt-sub { margin: 0 0 6px; font-size: 12px; color: var(--sub); }
+.mt-sub b { color: var(--ink); }
+.mt-ng { color: #e11d48 !important; }
+.mt-bar, .mt-g { display: grid; grid-template-columns: 72px 1fr 78px; align-items: center; gap: 6px; font-size: 12px; padding: 2px 0; }
+.mt-bl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--sub); }
+.mt-track { height: 12px; background: var(--grid); border-radius: 6px; overflow: hidden; }
+.mt-track i { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+.mt-track i.neg { background: #94a3b8; }
+.mt-bv { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mt-bv small { margin-left: 4px; color: var(--sub); font-size: 10.5px; }
+.mt-off { color: var(--sub); }
+.mt-gt { display: grid; grid-template-columns: 1fr 1fr; height: 12px; }
+.mt-gt > span { display: flex; height: 100%; }
+.mt-neg { justify-content: flex-end; border-right: 1.5px solid var(--sub); }
+.mt-neg i { background: #94a3b8; border-radius: 6px 0 0 6px; }
+.mt-pos i { background: var(--c2); border-radius: 0 6px 6px 0; }
+.mt-gt i { display: block; height: 100%; }
+.mt-items .f-row { display: flex; justify-content: space-between; align-items: center; }
+.mt-checks { display: flex; flex-direction: column; gap: 2px; max-height: 190px; overflow: auto; padding: 4px 2px; }
+.mt-check { display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; }
+@media (max-width: 760px) { .mt-cols { grid-template-columns: 1fr; } }
+.mt-tools { flex-wrap: wrap; }
+.mt-legend { display: inline-flex; gap: 10px; font-size: 11.5px; color: var(--sub); margin-right: auto; }
+.mt-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.mt-legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.mt-legend .tri { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid #f97316; display: inline-block; }

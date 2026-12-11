@@ -24,6 +24,7 @@ export const SUGGEST = {
   barchart: VIZ_NEXT,
   table: [{ type: "scatter", why: "グラフにする" }, { type: "distributions", why: "分布を見る" }, { type: "boxplot", why: "グループで比べる" }],
   scatter: VIZ_NEXT, distributions: VIZ_NEXT, boxplot: VIZ_NEXT,
+  mt: [{ type: "table", why: "異常度（MD）付きの表を見る" }, { type: "boxplot", why: "正常と異常で比べる" }, { type: "groupby", why: "判定ごとに集計する" }],
   kmeans: [{ type: "scatter", why: "クラスタを色分けで見る" }, { type: "table", why: "表で見る" }],
   knn: modelNext(), logreg: modelNext(), tree: modelNext(), linreg: modelNext(), rf: modelNext(), nb: modelNext(),
   testscore: [{ type: "roc", why: "ROC 曲線としきい値" }, { type: "confusion", why: "どこで間違えたか見る" }, { type: "compare", why: "モデルを比べる" }],

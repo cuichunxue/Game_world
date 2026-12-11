@@ -1,4 +1,4 @@
-// 計算の中核（CSV・式・集計・評価指標・学習器）の自動テスト。実行： node --test games/data-mining-lab/tests/
+// 計算の中核（CSV・式・集計・評価指標・学習器）の自動テスト。実行： node --test games/data-mining-lab/tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseCSV, toTable, parseNum, normDate, sniffDelimiter, toCSV, decodeCSV } from "../js/csv.js";

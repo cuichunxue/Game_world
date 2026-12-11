@@ -29,6 +29,7 @@ import "./widgets/roc.js";
 import "./widgets/whatif.js";
 import "./widgets/insights.js";
 import "./widgets/importance.js";
+import "./widgets/mt.js";
 
 import { allDefs, CATEGORIES, PORT_TYPES } from "./registry.js";
 import { engine } from "./engine.js";
