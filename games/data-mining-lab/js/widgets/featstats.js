@@ -1,6 +1,6 @@
 // widgets/featstats.js — Feature Statistics：列ごとの平均・分散・欠損数・分布のミニグラフ
 import { register } from "../registry.js";
-import { esc, fmt, PALETTE } from "../util.js";
+import { esc, fmt, pal } from "../util.js";
 import { numValues, mean, variance, extent } from "../ml/stats.js";
 import { miniHist } from "../charts/heatmap.js";
 import { emptyView } from "./_shared.js";
@@ -37,7 +37,7 @@ register({
         const cnt = {};
         for (const r of rows) if (r[c.name] != null) cnt[r[c.name]] = (cnt[r[c.name]] || 0) + 1;
         const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
-        return `<tr><td><button type="button" class="link-btn" data-x="${esc(c.name)}">${esc(c.name)}</button>${c.name === d.target ? " 🎯" : ""}</td><td>カテゴリ</td><td colspan="2">${top.length}種類（最多：${esc(top[0]?.[0] ?? "—")}）</td><td>—</td>${missCell}<td>${miniHist(top.slice(0, 12).map((t) => t[1]), PALETTE[1])}</td></tr>`;
+        return `<tr><td><button type="button" class="link-btn" data-x="${esc(c.name)}">${esc(c.name)}</button>${c.name === d.target ? " 🎯" : ""}</td><td>カテゴリ</td><td colspan="2">${top.length}種類（最多：${esc(top[0]?.[0] ?? "—")}）</td><td>—</td>${missCell}<td>${miniHist(top.slice(0, 12).map((t) => t[1]), pal(1))}</td></tr>`;
       }).join("")}</tbody></table>`;
     }
     api.on("filter", ({ source }) => source !== api.node.id && update());

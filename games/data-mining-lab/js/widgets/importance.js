@@ -1,6 +1,7 @@
 // widgets/importance.js — 特徴量の重要度（置換重要度）：列の値をシャッフルすると成績がどれだけ落ちるか。どのモデルにも使える説明手法
 import { register } from "../registry.js";
-import { h, esc, fmt, pct } from "../util.js";
+import { h, esc, fmt, pct, pal } from "../util.js";
+import { bindTips } from "../charts/tip.js";
 import { stripData } from "../ml/remote.js";
 import { emptyView } from "./_shared.js";
 import { layout, slider, note } from "../ui.js";
@@ -46,11 +47,14 @@ register({
           <svg width="${156 + W + 64}" height="${r.items.length * rowH + 30}" role="img" aria-label="重要度のグラフ">
           ${r.items.map((x, i) => {
             const y = 8 + i * rowH, w = Math.max(0, (x.mean / max) * W), lo = Math.max(0, ((x.mean - x.sd) / max) * W), hi = ((x.mean + x.sd) / max) * W;
-            return `<text class="ax" x="150" y="${y + 15}" text-anchor="end">${esc(x.feature.length > 16 ? x.feature.slice(0, 15) + "…" : x.feature)}</text>
-              <rect x="156" y="${y + 3}" width="${w}" height="16" rx="3" fill="${i < 3 ? "var(--accent)" : "#94a3b8"}"/>
-              <line x1="${156 + lo}" x2="${156 + hi}" y1="${y + 11}" y2="${y + 11}" stroke="currentColor" stroke-width="1.5"/>
+            const r4 = Math.min(4, w / 2);
+            return `<g class="imp-hit" data-i="${i}" tabindex="0" role="img" aria-label="${esc(x.feature)}：${cls ? (x.mean * 100).toFixed(1) + "pt" : fmt(x.mean)}"><rect x="0" y="${y}" width="${156 + W + 60}" height="${rowH - 4}" fill="transparent"/>
+              <text class="ax" x="150" y="${y + 15}" text-anchor="end">${esc(x.feature.length > 16 ? x.feature.slice(0, 15) + "…" : x.feature)}</text>
+              ${w > 0.5 ? `<path d="M156,${y + 3}H${156 + w - r4}Q${156 + w},${y + 3} ${156 + w},${y + 3 + r4}V${y + 19 - r4}Q${156 + w},${y + 19} ${156 + w - r4},${y + 19}H156Z" fill="${pal(0)}"/>` : ""}
+              <line x1="${156 + lo}" x2="${156 + hi}" y1="${y + 11}" y2="${y + 11}" stroke="var(--ink)" stroke-width="1.5"/></g>
               <text class="val" x="${160 + Math.max(w, hi)}" y="${y + 15}">${cls ? (x.mean * 100).toFixed(1) + "pt" : fmt(x.mean)}</text>`;
-          }).join("")}</svg>`;
+          }).join("")}<line class="axisline" x1="156.5" x2="156.5" y1="4" y2="${r.items.length * rowH + 8}"/></svg>`;
+        bindTips(box, ".imp-hit", (g) => { const x = r.items[+g.dataset.i]; return { value: cls ? `${(x.mean * 100).toFixed(1)}pt 低下` : `${fmt(x.mean)} 悪化`, label: x.feature, note: `ばらつき（標準偏差）±${cls ? (x.sd * 100).toFixed(1) + "pt" : fmt(x.sd)}` }; });
       },
       canExport: () => !!api.node.state.imp && api.node.status === "done",
       exportCSV() { const r = api.node.state.imp; saveCSV("特徴量の重要度", ["列", `${r.metric}の下がり幅（平均）`, "標準偏差"], r.items.map((x) => [x.feature, x.mean, x.sd])); },

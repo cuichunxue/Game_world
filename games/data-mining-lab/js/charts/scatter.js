@@ -1,7 +1,7 @@
 // charts/scatter.js — 散布図（Canvas 描画。1万行でも動くように）
 // LK-02 ホバーで拡大・点滅 / LK-06 クリック・囲みで選択 / LK-08 ズーム / LK-09 ツールチップ / LK-10・11 選択の共有
 import { store, bus, setHover, activeSelection, groupOf } from "../store.js";
-import { h, esc, fmt, drawShape, shapeSVG, rafThrottle } from "../util.js";
+import { h, esc, fmt, drawShape, shapeSVG, rafThrottle, palHex } from "../util.js";
 import { niceTicks } from "../ml/stats.js";
 
 const M = { l: 50, r: 14, t: 12, b: 38 };
@@ -73,7 +73,7 @@ export function createScatter(el, { nodeId, onSelect, onZoom }) {
   }
 
   function radius(n) {
-    return n > 4000 ? 2 : n > 1500 ? 2.6 : n > 500 ? 3.4 : 4.6;
+    return n > 4000 ? 2 : n > 1500 ? 2.6 : n > 500 ? 3.4 : 4;
   }
 
   function draw() {
@@ -83,6 +83,7 @@ export function createScatter(el, { nodeId, onSelect, onZoom }) {
     ctx.clearRect(0, 0, W, H);
     const cs = getComputedStyle(wrap);
     const ink = cs.getPropertyValue("--ink").trim() || "#222", sub = cs.getPropertyValue("--sub").trim() || "#888", grid = cs.getPropertyValue("--grid").trim() || "#eee";
+    const surf = cs.getPropertyValue("--panel").trim() || "#fff", axl = cs.getPropertyValue("--axisline").trim() || sub;
 
     ctx.save();
     ctx.beginPath(); ctx.rect(M.l, M.t, plotW(), plotH()); ctx.clip();
@@ -104,7 +105,7 @@ export function createScatter(el, { nodeId, onSelect, onZoom }) {
     ctx.stroke();
 
     // 点
-    const n = S.rows.length, sel = activeSelection(S.rows), r0 = radius(n);
+    const n = S.rows.length, sel = activeSelection(S.rows), r0 = radius(n), ring = n <= 1500;
     px = new Float32Array(n); py = new Float32Array(n); pr = new Float32Array(n); ids = new Array(n); idIndex = new Map();
     let sMin = Infinity, sMax = -Infinity;
     if (S.sizeCol) for (const r of S.rows) { const v = r[S.sizeCol]; if (typeof v === "number") { if (v < sMin) sMin = v; if (v > sMax) sMax = v; } }
@@ -120,16 +121,19 @@ export function createScatter(el, { nodeId, onSelect, onZoom }) {
       order.push(i);
     }
     const drawPt = (i, alpha, stroke) => {
-      const r = S.rows[i], col = S.scale ? S.scale.color(S.colorCol ? r[S.colorCol] : null) : "#3b82f6";
+      const r = S.rows[i], col = S.scale ? S.scale.color(S.colorCol ? r[S.colorCol] : null) : palHex(0);
       const shape = S.scale && S.colorCol ? S.scale.shape(r[S.colorCol]) : "circle";
       drawShape(ctx, shape, px[i], py[i], pr[i]);
       ctx.globalAlpha = alpha;
       const hollow = S.subset && !S.subset.has(r._id);
       if (hollow) { ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke(); }
-      else { ctx.fillStyle = col; ctx.fill(); }
+      else {
+        if (ring) { const a = ctx.globalAlpha; ctx.globalAlpha = 1; ctx.strokeStyle = surf; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = a; }
+        ctx.fillStyle = col; ctx.fill();
+      }
       if (stroke) { ctx.globalAlpha = 1; ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.stroke(); }
       const g = store.groups.length ? groupOf(r._id) : null;
-      if (g) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(px[i], py[i], pr[i] + 2.5, 0, Math.PI * 2); ctx.strokeStyle = g.color; ctx.lineWidth = 2; ctx.stroke(); }
+      if (g) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(px[i], py[i], pr[i] + 2.5, 0, Math.PI * 2); ctx.strokeStyle = palHex(g.slot ?? 0); ctx.lineWidth = 2; ctx.stroke(); }
     };
     if (sel) {
       for (const i of order) if (!sel.has(ids[i])) drawPt(i, 0.16, false);
@@ -141,7 +145,7 @@ export function createScatter(el, { nodeId, onSelect, onZoom }) {
     if (S.centroids) {
       for (const c of S.centroids) {
         const x = sx(c.x), y = sy(c.y);
-        ctx.lineWidth = 4; ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 4; ctx.strokeStyle = surf;
         ctx.beginPath(); ctx.moveTo(x - 9, y - 9); ctx.lineTo(x + 9, y + 9); ctx.moveTo(x + 9, y - 9); ctx.lineTo(x - 9, y + 9); ctx.stroke();
         ctx.lineWidth = 2.4; ctx.strokeStyle = c.color; ctx.stroke();
         if (c.trail?.length > 1) {
@@ -158,10 +162,10 @@ export function createScatter(el, { nodeId, onSelect, onZoom }) {
     for (const t of xt) ctx.fillText(ax?.cats ? String(ax.cats[t]) : fmt(t), sx(t), H - M.b + 4);
     ctx.textAlign = "right"; ctx.textBaseline = "middle";
     for (const t of yt) ctx.fillText(ay?.cats ? String(ay.cats[t]) : fmt(t), M.l - 5, sy(t));
-    ctx.fillStyle = ink; ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillStyle = sub; ctx.font = "600 11.5px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
     ctx.fillText(S.x || "", M.l + plotW() / 2, H - 2);
     ctx.save(); ctx.translate(12, M.t + plotH() / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(S.y || "", 0, 0); ctx.restore();
-    ctx.strokeStyle = sub; ctx.lineWidth = 1; ctx.strokeRect(M.l + 0.5, M.t + 0.5, plotW() - 1, plotH() - 1);
+    ctx.strokeStyle = axl; ctx.lineWidth = 1; ctx.strokeRect(M.l + 0.5, M.t + 0.5, plotW() - 1, plotH() - 1);
     resetBtn.hidden = isFull();
     drawOverlay();
   }
@@ -172,7 +176,7 @@ export function createScatter(el, { nodeId, onSelect, onZoom }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (brush) {
-      ctx.fillStyle = "rgba(59,130,246,.12)"; ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 3]);
+      ctx.fillStyle = "rgba(127,127,127,.12)"; ctx.strokeStyle = getComputedStyle(wrap).getPropertyValue("--sub").trim() || "#888"; ctx.lineWidth = 1; ctx.setLineDash([]);
       const x = Math.min(brush.x0, brush.x1), y = Math.min(brush.y0, brush.y1);
       ctx.fillRect(x, y, Math.abs(brush.x1 - brush.x0), Math.abs(brush.y1 - brush.y0));
       ctx.strokeRect(x, y, Math.abs(brush.x1 - brush.x0), Math.abs(brush.y1 - brush.y0));
@@ -181,18 +185,18 @@ export function createScatter(el, { nodeId, onSelect, onZoom }) {
     const i = store.hover != null ? idIndex.get(store.hover) : undefined;
     if (i != null && !Number.isNaN(px[i])) {
       const pulse = Math.sin(t / 120) * 0.5 + 0.5;
-      const r = S.rows[i], col = S.scale && S.colorCol ? S.scale.color(r[S.colorCol]) : "#3b82f6";
+      const r = S.rows[i], col = S.scale && S.colorCol ? S.scale.color(r[S.colorCol]) : palHex(0);
       ctx.beginPath(); ctx.arc(px[i], py[i], pr[i] + 8 + pulse * 6, 0, Math.PI * 2);
       ctx.strokeStyle = col; ctx.globalAlpha = 0.35 + 0.5 * (1 - pulse); ctx.lineWidth = 3; ctx.stroke();
       ctx.globalAlpha = 1;
       drawShape(ctx, S.scale && S.colorCol ? S.scale.shape(r[S.colorCol]) : "circle", px[i], py[i], pr[i] * 2 + 1);
-      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "#111"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = getComputedStyle(wrap).getPropertyValue("--ink").trim() || "#111"; ctx.lineWidth = 1.5; ctx.stroke();
       if (!anim) anim = requestAnimationFrame((tt) => { anim = 0; drawOverlay(tt); });
     }
   }
 
   function hitTest(x, y) {
-    let best = -1, bd = 100;
+    let best = -1, bd = 144; // 半径 12px（直径 24px）以内の一番近い点
     for (let i = 0; i < px.length; i++) {
       if (Number.isNaN(px[i])) continue;
       const d = (px[i] - x) ** 2 + (py[i] - y) ** 2;

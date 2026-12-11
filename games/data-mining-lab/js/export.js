@@ -15,7 +15,7 @@ export function saveDataCSV(name, d, rows = d.rows) {
   saveCSV(name, cols.map((c) => c.name), rows.map((r) => cols.map((c) => (c.value ? c.value(r) : r[c.name]))));
 }
 
-const STYLE_PROPS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-opacity", "opacity", "font-size", "font-family", "font-weight", "text-anchor", "dominant-baseline", "visibility"];
+const STYLE_PROPS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-opacity", "opacity", "font-size", "font-family", "font-weight", "text-anchor", "dominant-baseline", "visibility", "paint-order", "stroke-linecap", "stroke-linejoin"];
 /** SVG を、CSS 変数やクラスに頼らない自己完結した SVG 文字列に（計算済みのスタイルを直接書き込む） */
 function inlineSVG(svg) {
   const clone = svg.cloneNode(true);

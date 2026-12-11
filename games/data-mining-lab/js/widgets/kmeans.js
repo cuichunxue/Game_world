@@ -1,7 +1,7 @@
 // widgets/kmeans.js — k-Means：クラスタ数を指定、クラスタ列を追加して出力（IN-03 中心点の移動を再生・一時停止・コマ送り）
 import { register, UserError } from "../registry.js";
 import { select as storeSelect, clearSelection, modeFromEvent, viewRows, bus } from "../store.js";
-import { h, esc, fmt, pct, PALETTE, SHAPES } from "../util.js";
+import { h, esc, fmt, pct, pal, palHex, SHAPES } from "../util.js";
 import { buildEncoder } from "../ml/common.js";
 import { kmeans } from "../ml/kmeans.js";
 import { createScatter } from "../charts/scatter.js";
@@ -49,7 +49,7 @@ register({
     const st = api.node.state;
     const info = h("div", { class: "live-score" });
     controls.append(
-      slider({ label: "クラスタの数 k", help: "k-Means", min: 2, max: 10, value: api.params.k, onInput: (v) => api.set({ k: v }, "debounce") }),
+      slider({ label: "クラスタの数 k", help: "k-Means", min: 2, max: 8, value: api.params.k, onInput: (v) => api.set({ k: v }, "debounce") }),
       toggle({ label: "列の単位をそろえる（標準化）", help: "標準化", value: api.params.scale, onChange: (v) => api.set({ scale: v }) }),
       h("button", { type: "button", class: "btn", onclick: () => api.set({ seed: api.params.seed + 1 }) }, "🎲 初期位置を変える"),
       info,
@@ -93,11 +93,11 @@ register({
       const byId = new Map(km.ids.map((id, i) => [id, frame.assign[i]]));
       const scale = {
         kind: "cat",
-        color: (id) => PALETTE[(byId.get(id) ?? 0) % PALETTE.length],
+        color: (id) => palHex(byId.get(id) ?? 0),
         shape: (id) => SHAPES[(byId.get(id) ?? 0) % SHAPES.length],
-        legend: km.names.map((n, i) => ({ label: n, color: PALETTE[i % PALETTE.length], shape: SHAPES[i % SHAPES.length] })),
+        legend: km.names.map((n, i) => ({ label: n, color: pal(i), shape: SHAPES[i % SHAPES.length] })),
       };
-      const centroids = frame.cent.map((c, i) => ({ x: c[st.bx], y: c[st.by], color: PALETTE[i % PALETTE.length], trail: H.slice(0, s + 1).map((f) => [f.cent[i][st.bx], f.cent[i][st.by]]) }));
+      const centroids = frame.cent.map((c, i) => ({ x: c[st.bx], y: c[st.by], color: palHex(i), trail: H.slice(0, s + 1).map((f) => [f.cent[i][st.bx], f.cent[i][st.by]]) }));
       if (!chart) {
         box.innerHTML = "";
         chart = createScatter(box, { nodeId: api.node.id, onSelect: (ids, e) => (ids?.length ? storeSelect(ids, { mode: modeFromEvent(e), source: api.node.id, data: d }) : clearSelection(api.node.id)) });

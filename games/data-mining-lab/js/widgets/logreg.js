@@ -1,7 +1,7 @@
 // widgets/logreg.js — ロジスティック回帰：正則化の強さを指定
 import { modelWidget, esc, fmt } from "./_model.js";
 import { slider } from "../ui.js";
-import { PALETTE } from "../util.js";
+import { pal } from "../util.js";
 
 modelWidget({
   type: "logreg", kind: "logreg", name: "ロジスティック回帰", icon: "📈", help: "ロジスティック回帰",
@@ -14,6 +14,6 @@ modelWidget({
   extra(box, api, m) {
     const { names, weights } = m.info;
     const max = Math.max(1e-9, ...weights.flatMap((w) => w.slice(0, -1).map(Math.abs)));
-    box.innerHTML = `<h4>重み（その列が大きいほど、そのクラスらしくなる度合い）</h4><div class="mini-table"><table class="coef"><thead><tr><th>列</th>${m.classes.map((c, k) => `<th style="color:${PALETTE[k % PALETTE.length]}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${names.map((n, j) => `<tr><td>${esc(n)}</td>${weights.map((w, k) => { const v = w[j], wpx = (Math.abs(v) / max) * 46; return `<td><span class="cbar ${v < 0 ? "neg" : ""}" style="width:${wpx}px;background:${PALETTE[k % PALETTE.length]}"></span>${fmt(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div><p class="pn-note">正則化を強くすると重みが 0 に近づき、単純なモデルになります。</p>`;
+    box.innerHTML = `<h4>重み（その列が大きいほど、そのクラスらしくなる度合い）</h4><div class="mini-table"><table class="coef"><thead><tr><th>列</th>${m.classes.map((c, k) => `<th><i class="sw" style="background:${pal(k)}"></i>${esc(c)}</th>`).join("")}</tr></thead><tbody>${names.map((n, j) => `<tr><td>${esc(n)}</td>${weights.map((w, k) => { const v = w[j], wpx = (Math.abs(v) / max) * 46; return `<td><span class="cbar ${v < 0 ? "neg" : ""}" style="width:${wpx}px;background:${pal(k)}"></span>${fmt(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div><p class="pn-note">正則化を強くすると重みが 0 に近づき、単純なモデルになります。</p>`;
   },
 });

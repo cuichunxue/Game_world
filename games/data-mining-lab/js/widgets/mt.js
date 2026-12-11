@@ -6,7 +6,8 @@
 //  ・項目選択：2水準直交表＋望大特性 SN 比の要因効果（利得）で、異常の検出に効く項目を選ぶ
 import { register, UserError } from "../registry.js";
 import { select as storeSelect, clearSelection, modeFromEvent, store, bus } from "../store.js";
-import { h, esc, fmt, pct } from "../util.js";
+import { h, esc, fmt, pct, palHex } from "../util.js";
+import { showTip, hideTip } from "../charts/tip.js";
 import { fitMT, mdOf, contributions, chi2Quantile, itemSelection } from "../ml/mt.js";
 import { aucBinary } from "../ml/common.js";
 import { emptyView, colOpts } from "./_shared.js";
@@ -171,33 +172,53 @@ register({
       g.textAlign = "center"; g.fillStyle = sub; g.fillText("行の順番 →", (L + W - R) / 2, H - 9);
       const sel = store.selected;
       pts = new Array(n);
-      const C_UNIT = "#3b82f6", C_ABN = "#f97316", C_UNK = "#64748b";
-      for (let i = 0; i < n; i++) {
+      // 系列色は固定順の 1 番（単位空間・各行）と 2 番（既知の異常、形も三角）。点は半径 4px＋2px の背景色の縁（多いときは小さく）
+      const C_UNIT = palHex(0), C_ABN = palHex(1), surf = css("--panel") || "#fff";
+      const dense = n > 2000, r0 = dense ? 2.6 : 4;
+      const mark = (x, y, tri) => {
+        g.beginPath();
+        if (tri) { const r = r0 * 1.15; g.moveTo(x, y - r * 1.1); g.lineTo(x + r, y + r * 0.8); g.lineTo(x - r, y + r * 0.8); g.closePath(); }
+        else g.arc(x, y, r0, 0, Math.PI * 2);
+      };
+      const order = [...Array(n).keys()].sort((a, b) => (m.labels ? (m.labels[a] === true) - (m.labels[b] === true) : 0) || m.flag[a] - m.flag[b]);
+      for (const i of order) {
         const x = X(i), y = Y(m.md[i]);
         pts[i] = [x, y];
         const known = m.labels ? m.labels[i] : null;
-        g.fillStyle = known === true ? C_ABN : known === false ? C_UNIT : C_UNK;
-        g.globalAlpha = m.flag[i] ? 0.95 : 0.55;
-        if (known === true) { g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x + 3.6, y + 2.6); g.lineTo(x - 3.6, y + 2.6); g.closePath(); g.fill(); }
-        else { g.beginPath(); g.arc(x, y, m.flag[i] ? 3 : 2.2, 0, Math.PI * 2); g.fill(); }
+        mark(x, y, known === true);
+        g.globalAlpha = m.flag[i] ? 1 : 0.5;
+        if (!dense) { g.strokeStyle = surf; g.lineWidth = 2; g.stroke(); }
+        g.fillStyle = known === true ? C_ABN : known === false || !m.labels ? C_UNIT : palHex(-1); g.fill();
       }
       g.globalAlpha = 1;
       if (sel.size) {
         g.strokeStyle = ink; g.lineWidth = 1.5;
-        for (let i = 0; i < n; i++) if (sel.has(m.ids[i])) { g.beginPath(); g.arc(pts[i][0], pts[i][1], 4.5, 0, Math.PI * 2); g.stroke(); }
+        for (let i = 0; i < n; i++) if (sel.has(m.ids[i])) { g.beginPath(); g.arc(pts[i][0], pts[i][1], r0 + 3, 0, Math.PI * 2); g.stroke(); }
       }
       const ty = Y(m.thr);
-      g.strokeStyle = "#e11d48"; g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(L, ty); g.lineTo(W - R, ty); g.stroke(); g.setLineDash([]);
-      g.fillStyle = "#e11d48"; g.textAlign = "right"; g.textBaseline = "bottom"; g.font = "bold 11px system-ui, sans-serif";
+      // しきい値は「参照線」：1.5px の破線・補助の文字色（系列色は使わない）。名前と数値を線の端に
+      g.strokeStyle = sub; g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(L, ty); g.lineTo(W - R, ty); g.stroke(); g.setLineDash([]);
+      g.fillStyle = sub; g.textAlign = "right"; g.textBaseline = "bottom"; g.font = "600 11px system-ui, sans-serif";
       g.fillText(`しきい値 ${fmt(m.thr)}`, W - R - 2, ty - 3);
-      if (focus != null && pts[focus]) { g.strokeStyle = "#e11d48"; g.lineWidth = 2; g.beginPath(); g.arc(pts[focus][0], pts[focus][1], 7, 0, Math.PI * 2); g.stroke(); }
-      if (brush) { g.fillStyle = "rgba(59,130,246,.12)"; g.strokeStyle = "#3b82f6"; g.lineWidth = 1; const [x0, y0, x1, y1] = brush; g.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); g.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); }
+      if (focus != null && pts[focus]) { g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); g.arc(pts[focus][0], pts[focus][1], r0 + 4, 0, Math.PI * 2); g.stroke(); }
+      if (brush) { g.fillStyle = "rgba(127,127,127,.12)"; g.strokeStyle = sub; g.lineWidth = 1; const [x0, y0, x1, y1] = brush; g.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); g.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); }
     }
 
     // クリック・ドラッグで選択
     const at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     cv.addEventListener("pointerdown", (e) => { const [x, y] = at(e); brush = [x, y, x, y]; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener("pointermove", (e) => { if (!brush) return; const [x, y] = at(e); brush[2] = x; brush[3] = y; drawChart(); });
+    cv.addEventListener("pointermove", (e) => {
+      const [x, y] = at(e);
+      if (brush) { brush[2] = x; brush[3] = y; hideTip(); drawChart(); return; }
+      // いちばん近い点（24px 以内）の値を出す。値（MD²）が先、行が後
+      const m = st.mt; if (!m) return;
+      let best = -1, bd = 24 * 24;
+      pts.forEach(([px, py], i) => { const dd = (px - x) ** 2 + (py - y) ** 2; if (dd < bd) { bd = dd; best = i; } });
+      if (best < 0) return hideTip();
+      const known = m.labels ? m.labels[best] : null;
+      showTip(e, { value: `MD² ${fmt(m.md[best])}`, label: `${best + 1}行目`, note: `${m.flag[best] ? "⚠ 異常と判定" : "正常と判定"}${known === true ? "（既知の異常）" : known === false ? "（単位空間）" : ""}・しきい値 ${fmt(m.thr)}` });
+    });
+    cv.addEventListener("pointerleave", hideTip);
     cv.addEventListener("pointerup", (e) => {
       const m = st.mt; if (!brush || !m) { brush = null; return; }
       const [x0, y0, x1, y1] = brush; brush = null;
@@ -264,14 +285,14 @@ register({
       }
       tools.hidden = false;
       tools.querySelector(".mt-legend").innerHTML = m.labels
-        ? `<span><i class="dot" style="background:#3b82f6"></i>単位空間（${esc(m.val)}）</span><span><i class="tri"></i>既知の異常</span>`
-        : `<span><i class="dot" style="background:#64748b"></i>各行</span>`;
+        ? `<span><i class="dot" style="background:var(--s1)"></i>単位空間（${esc(m.val)}）</span><span><i class="tri"></i>既知の異常</span>${m.labels.some((v) => v == null) ? `<span><i class="dot" style="background:var(--s-other)"></i>その他の行</span>` : ""}<span><i class="lg-line" style="background:var(--sub)"></i>しきい値</span>`
+        : `<span><i class="dot" style="background:var(--s1)"></i>各行</span><span><i class="lg-line" style="background:var(--sub)"></i>しきい値</span>`;
       const cnt = m.flag.filter(Boolean).length;
       const unitTxt = m.mode === "col" ? `${esc(m.col)} ＝ ${esc(m.val)}` : m.mode === "ref" ? "別データ" : "全データ";
       kpi.innerHTML = `<div class="stat"><span>単位空間</span><b>${m.n.toLocaleString()}行</b><small>${unitTxt}</small></div>
         <div class="stat"><span>項目数</span><b>${m.model.k}</b></div>
         <div class="stat"><span>しきい値（MD²）</span><b>${fmt(m.thr)}</b></div>
-        <div class="stat ${cnt ? "warn" : ""}"><span>異常と判定</span><b>${cnt.toLocaleString()}行</b><small>${pct(cnt / m.md.length)}</small></div>
+        <div class="stat ${cnt ? "alert" : ""}"><span>異常と判定</span><b>${cnt.toLocaleString()}行</b><small>${pct(cnt / m.md.length)}</small></div>
         ${m.ev ? `<div class="stat"><span>検出率 ${helpBtn("再現率").outerHTML}</span><b>${pct(m.ev.detect)}</b><small>既知の異常 ${m.ev.pos}行中 ${m.ev.tp}行</small></div>
         <div class="stat"><span>誤報率</span><b>${pct(m.ev.falarm)}</b><small>正常 ${m.ev.neg}行中 ${m.ev.fp}行</small></div>
         <div class="stat"><span>AUC ${helpBtn("AUC").outerHTML}</span><b>${m.ev.auc == null ? "—" : m.ev.auc.toFixed(3)}</b></div>` : ""}`;

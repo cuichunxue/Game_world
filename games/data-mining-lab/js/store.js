@@ -1,7 +1,7 @@
 // store.js — 選択ストア・イベントバス
 // すべてのビューは選択・ホバー・絞り込みをここに書き込み、変更通知を受けて自分を再描画する。
 // ホバー（一時的な強調）と選択（確定した強調）は別の状態として持つ。
-import { PALETTE } from "./util.js";
+import { pal } from "./util.js";
 
 const listeners = new Map();
 export const bus = {
@@ -109,7 +109,7 @@ export function activeSelection(rows) {
 /* ---------- グループ ---------- */
 export function saveGroup(name) {
   if (!store.selected.size) return null;
-  const g = { name, color: PALETTE[(store.groups.length + 4) % PALETTE.length], ids: new Set(store.selected), data: store.universe?.data || null };
+  const g = { name, slot: (store.groups.length + 4) % 8, color: pal((store.groups.length + 4) % 8), ids: new Set(store.selected), data: store.universe?.data || null };
   store.groups.push(g);
   bus.emit("groups");
   return g;

@@ -36,7 +36,7 @@ import { engine } from "./engine.js";
 import { createCanvas } from "./canvas.js";
 import { initPanels, openPanel, closeAllPanels, floatWindow } from "./panel.js";
 import { bus, store, setMode, invertSelection, clearSelection, clearFilter, saveGroup, removeGroup, select } from "./store.js";
-import { $, h, esc, fmt, toast, lsGet, lsSet, download, debounce, confetti, shapeSVG } from "./util.js";
+import { $, h, esc, fmt, toast, lsGet, lsSet, download, debounce, confetti, shapeSVG, pal } from "./util.js";
 import { numValues, mean } from "./ml/stats.js";
 import { initBadges, badgesHTML, earned, BADGES } from "./badges.js";
 import { initChallenges, renderChallenges, done as chDone, CHALLENGES } from "./challenges.js";
@@ -180,11 +180,11 @@ function openGroups() {
     const nums = d ? d.columns.filter((c) => c.type === "num").map((c) => c.name) : [];
     const stats = (g, col) => mean(numValues(d.rows.filter((r) => g.ids.has(r._id)), col));
     body.innerHTML = `<ul class="groups">${store.groups.map((g, i) => `<li><i style="background:${g.color}"></i><input value="${esc(g.name)}" data-rename="${i}" aria-label="グループ名"><span>${g.ids.size}件</span><button type="button" class="mini-btn" data-sel="${i}">選択</button><button type="button" class="mini-btn" data-del="${i}" aria-label="削除">✕</button></li>`).join("")}</ul>
-      ${d && nums.length ? `<h4>グループごとの平均</h4><div class="mini-table"><table class="gcmp"><thead><tr><th>列</th>${store.groups.map((g) => `<th style="color:${g.color}">${esc(g.name)}</th>`).join("")}<th>全体</th></tr></thead><tbody>${nums.map((c) => {
+      ${d && nums.length ? `<h4>グループごとの平均</h4><div class="mini-table"><table class="gcmp"><thead><tr><th>列</th>${store.groups.map((g) => `<th><i class="sw" style="background:${g.color}"></i>${esc(g.name)}</th>`).join("")}<th>全体</th></tr></thead><tbody>${nums.map((c) => {
         const all = mean(numValues(d.rows, c)), vals = store.groups.map((g) => stats(g, c)), mx = Math.max(...vals.map(Math.abs), Math.abs(all), 1e-9);
         return `<tr><td>${esc(c)}</td>${vals.map((v, i) => `<td><span class="cbar" style="width:${(Math.abs(v) / mx) * 50}px;background:${store.groups[i].color}"></span>${fmt(v)}</td>`).join("")}<td>${fmt(all)}</td></tr>`;
       }).join("")}</tbody></table></div>` : ""}
-      ${d?.target && d.columns.find((c) => c.name === d.target)?.type === "cat" ? `<h4>「${esc(d.target)}」の内訳</h4>${store.groups.map((g) => { const rs = d.rows.filter((r) => g.ids.has(r._id)); const vs = d.columns.find((c) => c.name === d.target).values; return `<div class="imp-row"><span style="color:${g.color}">${esc(g.name)}</span><span class="stack">${vs.map((v, k) => { const n = rs.filter((r) => r[d.target] === v).length; return n ? `<i style="flex:${n};background:var(--c${k % 6})" title="${esc(v)} ${n}件">${esc(v)} ${n}</i>` : ""; }).join("")}</span></div>`; }).join("")}` : ""}`;
+      ${d?.target && d.columns.find((c) => c.name === d.target)?.type === "cat" ? `<h4>「${esc(d.target)}」の内訳</h4>${store.groups.map((g) => { const rs = d.rows.filter((r) => g.ids.has(r._id)); const vs = d.columns.find((c) => c.name === d.target).values; return `<div class="imp-row"><span><i class="sw" style="background:${g.color}"></i>${esc(g.name)}</span><span class="stack">${vs.map((v, k) => { const n = rs.filter((r) => r[d.target] === v).length; return n ? `<i style="flex:${n};background:${pal(k)}" title="${esc(v)} ${n}件">${esc(v)} ${n}</i>` : ""; }).join("")}</span></div>`; }).join("")}` : ""}`;
   };
   body.addEventListener("click", (e) => {
     const s = e.target.closest("[data-sel]"), del = e.target.closest("[data-del]");

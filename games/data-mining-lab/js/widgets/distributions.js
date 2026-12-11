@@ -1,10 +1,10 @@
 // widgets/distributions.js — Distributions：ヒストグラム（目的変数で色分け）。LK-07 棒をクリックでその範囲に絞り込み、LK-10 選択を重ねて表示
 import { register } from "../registry.js";
 import { bus, viewRows, isFiltered, store, clearFilter } from "../store.js";
-import { h, esc, rafThrottle, PALETTE, shapeSVG, SHAPES } from "../util.js";
+import { h, esc, rafThrottle, shapeSVG, SHAPES } from "../util.js";
 import { engine } from "../engine.js";
 import { openPanel } from "../panel.js";
-import { renderHistogram } from "../charts/histogram.js";
+import { renderHistogram, histGroups } from "../charts/histogram.js";
 import { selectionOut, emptyView, colOpts, numCols, pickDefault, SELECT_HINT } from "./_shared.js";
 import { layout, select, slider, toggle } from "../ui.js";
 
@@ -51,7 +51,8 @@ register({
           draw();
         },
       });
-      legend.innerHTML = colorValues ? colorValues.map((v, i) => `<span class="lg">${shapeSVG("square", PALETTE[i % PALETTE.length])}${esc(v)}</span>`).join("") : "";
+      const hg = histGroups(tcol, colorValues);
+      legend.innerHTML = hg.names.map((v, i) => `<span class="lg">${shapeSVG("square", hg.color(i))}${esc(v)}</span>`).join("") + (api.inputs.Selection ? `<span class="lg"><i class="lg-line" style="background:var(--ink)"></i>Selection 入力の件数</span>` : "");
       hint.innerHTML = `${SELECT_HINT}　もう一度クリック：絞り込み解除${isFiltered(d.rows, api.node.id) ? `<br><b class="warn">🔎 絞り込み中：${esc(store.filter.label)}</b>` : ""}`;
     }
     const redraw = rafThrottle(draw);

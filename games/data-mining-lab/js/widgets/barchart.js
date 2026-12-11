@@ -1,7 +1,7 @@
 // widgets/barchart.js — 棒・折れ線グラフ：カテゴリや年月ごとに件数・合計・平均などを集計して描く
 // 棒をクリックするとその行が選ばれ、他のビューで光る（LK）。系列（色分け）・積み上げ・並べ替え・上位 N 件に対応
 import { register } from "../registry.js";
-import { h, esc, fmt, rafThrottle } from "../util.js";
+import { h, esc, fmt, rafThrottle, MAX_SERIES } from "../util.js";
 import { AGGS, NA_KEY } from "../agg.js";
 import { renderBar } from "../charts/bar.js";
 import { viewRows, store, bus } from "../store.js";
@@ -55,11 +55,21 @@ export function barData(d, p, selected) {
     other = cats.filter((c) => !ks.has(c));
     cats = cats.filter((c) => ks.has(c));
   }
-  const groups = [...grpSet].sort((a, b) => (a === NA_KEY ? 1 : b === NA_KEY ? -1 : a.localeCompare(b, "ja", { numeric: true }))).slice(0, 10);
+  let groups = [...grpSet].sort((a, b) => (a === NA_KEY ? 1 : b === NA_KEY ? -1 : a.localeCompare(b, "ja", { numeric: true })));
+  // 系列の色は 8 色まで（色を巡回させない）。多いときは行数の多い 7 系列を残し、残りを「その他」にまとめる
+  let restGroups = null;
+  if (groups.length > MAX_SERIES) {
+    const size = (g) => cats.reduce((a, c) => a + (cells.get(c + "\u0000" + g)?.rows.length || 0), 0);
+    const keep = new Set([...groups].sort((a, b) => size(b) - size(a)).slice(0, MAX_SERIES - 1));
+    restGroups = groups.filter((g) => !keep.has(g));
+    groups = [...groups.filter((g) => keep.has(g)), "__restg"];
+  }
+  const cellRows = (c, g) => (g === "__restg" ? restGroups.flatMap((x) => cells.get(c + "\u0000" + x)?.rows || []) : cells.get(c + "\u0000" + g)?.rows || []);
   const series = groups.map((g) => ({
-    name: gdef ? g : fn === "count" ? "件数" : `${p.y}の${AGGS[fn].ja}`,
+    name: g === "__restg" ? `その他（${restGroups.length}種類）` : gdef ? g : fn === "count" ? "件数" : `${p.y}の${AGGS[fn].ja}`,
+    other: g === "__restg",
     values: [...cats, ...(other ? ["__other"] : [])].map((c) => {
-      const rows = c === "__other" ? other.flatMap((o) => cells.get(o + "\u0000" + g)?.rows || []) : cells.get(c + "\u0000" + g)?.rows || [];
+      const rows = c === "__other" ? other.flatMap((o) => cellRows(o, g)) : cellRows(c, g);
       const ids = rows.map((r) => r._id);
       return { v: rows.length ? val(rows) : null, ids, sel: selected ? ids.filter((i) => selected.has(i)).length : 0 };
     }),

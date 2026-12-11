@@ -17,8 +17,8 @@ modelWidget({
     for (let i = 0; i < n; i++) { lo = Math.min(lo, res.actual[i], res.pred[i]); hi = Math.max(hi, res.actual[i], res.pred[i]); }
     const S = 220, m = 28, x = (v) => m + ((v - lo) / (hi - lo || 1)) * (S - m - 8), y = (v) => S - m - ((v - lo) / (hi - lo || 1)) * (S - m - 8);
     let dots = "";
-    for (let i = 0; i < n; i++) dots += `<circle cx="${x(res.actual[i])}" cy="${y(res.pred[i])}" r="2.6" fill="#3b82f6" opacity=".55"/>`;
-    box.innerHTML = `<h4>予測 vs 正解（交差検証）</h4><svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" class="pvsvg"><line x1="${x(lo)}" y1="${y(lo)}" x2="${x(hi)}" y2="${y(hi)}" stroke="#e11d48" stroke-dasharray="4 3"/>${dots}<text x="${S / 2}" y="${S - 6}" text-anchor="middle" class="tick">正解</text><text x="10" y="${S / 2}" transform="rotate(-90 10 ${S / 2})" text-anchor="middle" class="tick">予測</text></svg><p class="pn-note">赤い線に近いほどよく当たっています。</p>`;
+    for (let i = 0; i < n; i++) dots += `<circle cx="${x(res.actual[i])}" cy="${y(res.pred[i])}" r="2.6" fill="var(--s1)" opacity=".55"/>`;
+    box.innerHTML = `<h4>予測 vs 正解（交差検証）</h4><svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" class="pvsvg">${dots}<line class="refline" x1="${x(lo)}" y1="${y(lo)}" x2="${x(hi)}" y2="${y(hi)}"/><text class="ref-t" x="${x(hi) - 2}" y="${y(hi) + 14}" text-anchor="end">予測＝正解</text><text x="${S / 2}" y="${S - 6}" text-anchor="middle" class="tick">正解</text><text x="10" y="${S / 2}" transform="rotate(-90 10 ${S / 2})" text-anchor="middle" class="tick">予測</text></svg><p class="pn-note">破線（予測＝正解）に近いほどよく当たっています。</p>`;
   },
   extra(box, api, m) {
     const { coefs, intercept } = m.info;

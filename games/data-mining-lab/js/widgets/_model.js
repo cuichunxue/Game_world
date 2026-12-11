@@ -2,7 +2,7 @@
 // IN-01 スライダーを動かすと交差検証の成績と決定境界がその場で変わる / IN-02 決定境界の表示
 import { register } from "../registry.js";
 import { select as storeSelect, clearSelection, modeFromEvent, viewRows, bus } from "../store.js";
-import { h, esc, fmt, pct, colorScale, PALETTE, gradient, rafThrottle } from "../util.js";
+import { h, esc, fmt, pct, colorScale, palHex, MAX_SERIES, gradient, rafThrottle } from "../util.js";
 import { fit } from "../ml/learners.js";
 import { taskOf, classesOf, rng } from "../ml/common.js";
 import { numValues, isNum } from "../ml/stats.js";
@@ -59,7 +59,7 @@ export function boundaryImage(kind, params, d, fx, fy) {
   cv.width = G; cv.height = G;
   const ctx = cv.getContext("2d"), img = ctx.createImageData(G, G);
   const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-  const pal = PALETTE.map(hex);
+  const pal = Array.from({ length: MAX_SERIES + 1 }, (_, k) => hex(palHex(k < MAX_SERIES ? k : -1)));
   let lo = Infinity, hi = -Infinity;
   if (task === "regression") for (const r of rows) { lo = Math.min(lo, r[d.target]); hi = Math.max(hi, r[d.target]); }
   const probe = {};
@@ -70,7 +70,7 @@ export function boundaryImage(kind, params, d, fx, fy) {
     let rgb, a = 255;
     if (task === "classification") {
       const k = classes.indexOf(p.value);
-      rgb = pal[k % pal.length];
+      rgb = pal[k >= 0 && k < MAX_SERIES ? k : MAX_SERIES];
       const pm = Math.max(...p.probs), K = classes.length;
       a = Math.round(255 * (0.35 + 0.65 * Math.max(0, (pm - 1 / K) / (1 - 1 / K))));
     } else rgb = gradient((p.value - lo) / (hi - lo || 1)).match(/\d+/g).map(Number);

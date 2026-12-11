@@ -76,29 +76,55 @@ export function debounce(fn, ms) {
   return d;
 }
 
-/* ---------- 色と形（色だけに頼らない：形も変える） ---------- */
-export const PALETTE = ["#3b82f6", "#f97316", "#10b981", "#e11d48", "#8b5cf6", "#eab308", "#06b6d4", "#ec4899", "#64748b", "#84cc16"];
+/* ---------- 色と形（dataviz スキルの検証済みパレット。validate_palette.js で明暗とも全チェック合格） ----------
+ * 系列色は固定順の 8 色まで。9 個目以降は色を作らず「その他」の灰色にまとめる（色を巡回させない）。
+ * SVG/HTML には CSS 変数（var(--s1) …）を渡すのでテーマ切替に自動で追従する。キャンバスは palHex() で現在のテーマの色を使う。 */
+export const PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+export const PALETTE_DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+export const OTHER = { light: "#a3a3a3", dark: "#6b6b6b" };
+export const MAX_SERIES = PALETTE.length;
 export const SHAPES = ["circle", "square", "triangle", "diamond", "cross", "star"];
-const GRAD = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+export function isDark() {
+  const t = typeof document !== "undefined" ? document.documentElement.dataset.theme : null;
+  if (t) return t === "dark";
+  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
+}
+/** k 番目の系列色（CSS 変数。SVG の fill 属性・HTML の style で使う） */
+export const pal = (k) => (k >= 0 && k < MAX_SERIES ? `var(--s${k + 1})` : "var(--s-other)");
+/** k 番目の系列色（現在のテーマの 16 進。キャンバス用） */
+export const palHex = (k) => (k >= 0 && k < MAX_SERIES ? (isDark() ? PALETTE_DARK : PALETTE)[k] : OTHER[isDark() ? "dark" : "light"]);
+/** 量（連続値）の色：青の単色ランプ。明るい面では薄→濃、暗い面では濃→薄（小さい値ほど背景に沈む） */
+const SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"].map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
 export function gradient(t) {
-  t = Math.max(0, Math.min(1, isNum(t) ? t : 0)) * (GRAD.length - 1);
-  const i = Math.min(GRAD.length - 2, Math.floor(t)), f = t - i;
-  const c = GRAD[i].map((v, k) => Math.round(v + (GRAD[i + 1][k] - v) * f));
+  t = Math.max(0, Math.min(1, isNum(t) ? t : 0));
+  if (isDark()) t = 1 - t;
+  t *= SEQ.length - 1;
+  const i = Math.min(SEQ.length - 2, Math.floor(t)), f = t - i;
+  const c = SEQ[i].map((v, k) => Math.round(v + (SEQ[i + 1][k] - v) * f));
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
+/** 正負の色（-1 青 〜 0 灰 〜 +1 赤）。CSS の color-mix なのでテーマに追従する */
+export function divergeCSS(t) {
+  if (!isNum(t)) return "var(--div-na)";
+  const a = Math.round(Math.min(1, Math.abs(t)) * 100);
+  return `color-mix(in oklab, var(${t >= 0 ? "--div-pos" : "--div-neg"}) ${a}%, var(--div-mid))`;
+}
 
-/** 列から色・形のスケールを作る */
+/** 列から色・形のスケールを作る（カテゴリが 8 種類を超えたら 8 番目以降を「その他」にまとめる） */
 export function colorScale(data, colName) {
   const col = data?.columns.find((c) => c.name === colName);
-  if (!col) return { kind: "none", color: () => PALETTE[0], shape: () => "circle", legend: [] };
+  if (!col) return { kind: "none", color: () => palHex(0), shape: () => "circle", legend: [] };
   if (col.type === "cat") {
     const cats = col.values?.length ? col.values : [...new Set(data.rows.map((r) => r[colName]).filter((v) => v != null))];
-    const idx = new Map(cats.map((c, i) => [c, i]));
+    const fold = cats.length > MAX_SERIES, keep = fold ? MAX_SERIES - 1 : cats.length;
+    const idx = new Map(cats.map((c, i) => [c, i < keep ? i : -1]));
+    const legend = cats.slice(0, keep).map((c, i) => ({ label: c, color: pal(i), shape: SHAPES[i % SHAPES.length] }));
+    if (fold) legend.push({ label: `その他（${cats.length - keep}種類）`, color: pal(-1), shape: "circle" });
     return {
       kind: "cat",
-      color: (v) => (idx.has(v) ? PALETTE[idx.get(v) % PALETTE.length] : "#9ca3af"),
-      shape: (v) => (idx.has(v) ? SHAPES[idx.get(v) % SHAPES.length] : "circle"),
-      legend: cats.map((c, i) => ({ label: c, color: PALETTE[i % PALETTE.length], shape: SHAPES[i % SHAPES.length] })),
+      color: (v) => palHex(idx.has(v) ? idx.get(v) : -1),
+      shape: (v) => (idx.get(v) >= 0 ? SHAPES[idx.get(v) % SHAPES.length] : "circle"),
+      legend,
     };
   }
   let lo = Infinity, hi = -Infinity;
@@ -106,7 +132,7 @@ export function colorScale(data, colName) {
   const span = hi - lo || 1;
   return {
     kind: "num", lo, hi,
-    color: (v) => (isNum(v) ? gradient((v - lo) / span) : "#9ca3af"),
+    color: (v) => (isNum(v) ? gradient((v - lo) / span) : palHex(-1)),
     shape: () => "circle",
     legend: [{ label: fmt(lo), color: gradient(0) }, { label: fmt(hi), color: gradient(1) }],
   };
@@ -180,7 +206,7 @@ export function confetti(n = 80) {
   document.body.append(cv);
   const W = (cv.width = innerWidth), H = (cv.height = innerHeight), ctx = cv.getContext("2d");
   const r = Math.random;
-  const ps = Array.from({ length: n }, () => ({ x: W / 2 + (r() - 0.5) * 200, y: H * 0.35, vx: (r() - 0.5) * 14, vy: -r() * 14 - 4, s: 5 + r() * 6, c: PALETTE[(r() * PALETTE.length) | 0], a: r() * 6 }));
+  const ps = Array.from({ length: n }, () => ({ x: W / 2 + (r() - 0.5) * 200, y: H * 0.35, vx: (r() - 0.5) * 14, vy: -r() * 14 - 4, s: 5 + r() * 6, c: palHex((r() * MAX_SERIES) | 0), a: r() * 6 }));
   let f = 0;
   (function tick() {
     ctx.clearRect(0, 0, W, H);

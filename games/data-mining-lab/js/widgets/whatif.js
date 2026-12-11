@@ -1,6 +1,6 @@
 // widgets/whatif.js — What-if：特徴量をスライダーで動かして予測の変化を見る（IN-05）
 import { register } from "../registry.js";
-import { h, esc, fmt, pct, PALETTE } from "../util.js";
+import { h, esc, fmt, pct, pal } from "../util.js";
 import { store, bus } from "../store.js";
 import { numValues, quantile, isNum } from "../ml/stats.js";
 import { emptyView } from "./_shared.js";
@@ -70,7 +70,7 @@ register({
         const changed = p.value !== basePred.value;
         right.innerHTML = `<p class="wi-label">モデル「${esc(model.name)}」の予測</p><div class="wi-big${changed ? " changed" : ""}">${esc(p.value)}</div>
           ${changed ? `<p class="wi-flip">🔄 はじめの予測「${esc(basePred.value)}」から変わりました！</p>` : `<p class="wi-flip muted">はじめの予測と同じ</p>`}
-          <div class="probs">${model.classes.map((c, k) => `<div class="pr"><span>${esc(c)}</span><i style="width:${p.probs[k] * 100}%;background:${PALETTE[k % PALETTE.length]}"></i><b>${pct(p.probs[k])}</b></div>`).join("")}</div>`;
+          <div class="probs">${model.classes.map((c, k) => `<div class="pr"><span>${esc(c)}</span><i style="width:${p.probs[k] * 100}%;background:${pal(k)}"></i><b>${pct(p.probs[k])}</b></div>`).join("")}</div>`;
         if (changed && !st.flipped) { st.flipped = true; bus.emit("whatif:flip"); }
       } else {
         const dv = p.value - basePred.value;

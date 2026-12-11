@@ -1,5 +1,5 @@
 // charts/treeview.js — 決定木の図。IN-04 成長の様子を深さごとに表示し、ノードのクリックで該当データを光らせる
-import { esc, fmt, PALETTE } from "../util.js";
+import { esc, fmt, pal } from "../util.js";
 
 export function renderTree(el, { root, classes, showDepth = 99, activeId, onNode }) {
   const NW = 132, NH = 62, GX = 14, GY = 46;
@@ -30,7 +30,7 @@ export function renderTree(el, { root, classes, showDepth = 99, activeId, onNode
     let bar = "";
     if (n.probs && classes) {
       let acc = 0;
-      n.probs.forEach((p, k) => { if (p > 0) bar += `<rect x="${x + 6 + acc * (NW - 12)}" y="${y + NH - 13}" width="${p * (NW - 12)}" height="7" fill="${PALETTE[k % PALETTE.length]}"/>`; acc += p; });
+      n.probs.forEach((p, k) => { if (p > 0) bar += `<rect x="${x + 6 + acc * (NW - 12)}" y="${y + NH - 13}" width="${p * (NW - 12)}" height="7" fill="${pal(k)}"/>`; acc += p; });
     }
     const title = open ? n.split.text : classes ? `→ ${n.value}` : `→ ${fmt(n.value)}`;
     const conf = n.probs ? ` (${Math.round(Math.max(...n.probs) * 100)}%)` : "";

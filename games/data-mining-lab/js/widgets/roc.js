@@ -1,7 +1,8 @@
 // widgets/roc.js — ROC 曲線：陽性クラスの確率で並べたときの「見逃し」と「誤検知」のバランス。AUC と、しきい値ごとの成績
 // しきい値を動かすと混同行列・適合率・再現率が変わり、「陽性と予測された行」を選んで他のビューで確かめられる
 import { register, UserError } from "../registry.js";
-import { h, esc, fmt, pct, PALETTE, SHAPES, shapeSVG } from "../util.js";
+import { h, esc, fmt, pct, pal } from "../util.js";
+import { bindTips } from "../charts/tip.js";
 import { aucBinary, rocCurve } from "../ml/common.js";
 import { select as storeSelect, modeFromEvent } from "../store.js";
 import { emptyView } from "./_shared.js";
@@ -9,7 +10,6 @@ import { layout, select, slider, note } from "../ui.js";
 import { helpBtn } from "../glossary.js";
 import { saveCSV } from "../export.js";
 
-const DASH = ["", "6 3", "2 3", "10 4 2 4"];
 
 function curves(pr, pos) {
   const k = pr.classes.indexOf(pos);
@@ -69,12 +69,16 @@ register({
       const tpr = tp / (tp + fn || 1), fpr = fp / (fp + tn || 1);
       box.innerHTML = `<svg width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" role="img" aria-label="ROC 曲線">
         ${[0, 0.25, 0.5, 0.75, 1].map((t) => `<line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${Y(0)}" y2="${Y(1)}"/><line class="grid" x1="${X(0)}" x2="${X(1)}" y1="${Y(t)}" y2="${Y(t)}"/><text class="ax" x="${X(t)}" y="${Y(0) + 14}" text-anchor="middle">${t}</text><text class="ax" x="${X(0) - 6}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`).join("")}
-        <line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/>
-        ${cs.map((c, k) => `<path d="${c.pts.map((p, j) => `${j ? "L" : "M"}${X(p.fpr).toFixed(1)},${Y(p.tpr).toFixed(1)}`).join("")}" fill="none" stroke="${PALETTE[k % PALETTE.length]}" stroke-width="${k === mi ? 3 : 2}" stroke-dasharray="${DASH[k % DASH.length]}"/>`).join("")}
-        <circle cx="${X(fpr)}" cy="${Y(tpr)}" r="6" fill="#f97316" stroke="#fff" stroke-width="2"><title>しきい値 ${thr}：再現率 ${fmt(tpr)}・誤検知率 ${fmt(fpr)}</title></circle>
+        <line class="refline" x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}"/>
+        <text class="ref-t" x="${X(0.97)}" y="${Y(0.97) + 16}" text-anchor="end" transform="rotate(-45 ${X(0.97)} ${Y(0.97) + 16})">でたらめ（AUC 0.5）</text>
+        ${cs.map((c, k) => `<path d="${c.pts.map((p, j) => `${j ? "L" : "M"}${X(p.fpr).toFixed(1)},${Y(p.tpr).toFixed(1)}`).join("")}" fill="none" stroke="${pal(k)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${k === mi || cs.length === 1 ? "" : 'stroke-opacity=".55"'}/>`).join("")}
+        <line class="xhair" x1="${X(fpr)}" x2="${X(fpr)}" y1="${Y(tpr)}" y2="${Y(0)}"/><line class="xhair" x1="${X(0)}" x2="${X(fpr)}" y1="${Y(tpr)}" y2="${Y(tpr)}"/>
+        <g class="roc-hit" tabindex="0" role="img" aria-label="しきい値 ${thr}：再現率 ${fmt(tpr)}・誤検知率 ${fmt(fpr)}"><circle cx="${X(fpr)}" cy="${Y(tpr)}" r="12" fill="transparent"/><circle class="roc-op" cx="${X(fpr)}" cy="${Y(tpr)}" r="5" fill="${pal(mi)}"/></g>
+        <text class="val" x="${X(fpr) + 9}" y="${Y(tpr) + 15}">しきい値 ${thr}</text>
         <text class="ax-t" x="${X(0.5)}" y="${W - 2}" text-anchor="middle">偽陽性率（誤検知の割合）</text>
         <text class="ax-t" transform="translate(11,${Y(0.5)}) rotate(-90)" text-anchor="middle">真陽性率（再現率）</text></svg>`;
-      legend.innerHTML = cs.map((c, k) => `<span>${shapeSVG(SHAPES[k % SHAPES.length], PALETTE[k % PALETTE.length])}${esc(c.name)}　AUC <b>${fmt(c.auc)}</b></span>`).join("");
+      legend.innerHTML = cs.map((c, k) => `<span><i class="lg-line" style="background:${pal(k)}"></i>${esc(c.name)}　AUC <b>${fmt(c.auc)}</b></span>`).join("");
+      bindTips(box, ".roc-hit", () => ({ value: `再現率 ${fmt(tpr)}`, label: `${cur.name}・しきい値 ${thr}`, note: `誤検知率 ${fmt(fpr)}・適合率 ${fmt(tp + fp ? tp / (tp + fp) : 0)}` }));
       const prec = tp + fp ? tp / (tp + fp) : 0;
       stats.innerHTML = `<table class="cm-mini"><tr><th></th><th>陽性と予測</th><th>陰性と予測</th></tr><tr><th>実際に陽性</th><td class="ok">TP ${tp}</td><td class="ng">FN ${fn}</td></tr><tr><th>実際に陰性</th><td class="ng">FP ${fp}</td><td class="ok">TN ${tn}</td></tr></table>
         <p class="pn-kpi">適合率 <b>${fmt(prec)}</b> ${helpBtn("適合率").outerHTML}　再現率 <b>${fmt(tpr)}</b> ${helpBtn("再現率").outerHTML}<br>正解率 ${pct((tp + tn) / (cur.scores.length || 1))}　陽性と予測 ${tp + fp}件</p>`;
