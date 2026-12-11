@@ -70,7 +70,7 @@ function renderPalette(q = "") {
         type: "button", class: "pal-item", draggable: "true", "data-type": d.type, style: { "--cat": cat.color },
         title: `${d.desc}\n入力：${d.inputs.map((p) => p.type).join("・") || "なし"}　出力：${d.outputs.map((p) => p.type).join("・") || "なし"}`,
         "aria-label": `${d.name}を追加。${d.desc}`,
-      }, h("span", { class: "pi-icon", "aria-hidden": "true" }, d.icon), h("span", { class: "pi-name" }, d.name)))));
+      }, h("span", { class: "pi-icon", "aria-hidden": "true" }, d.icon), h("span", { class: "pi-name" }, d.name), h("span", { class: "pi-desc" }, d.desc.split(/[。．]/)[0])))));
   }
 }
 renderPalette();
@@ -146,6 +146,7 @@ function renderStatus() {
   const u = store.universe, n = store.selected.size;
   $("#selStatus").innerHTML = n ? `<b>${(u?.ids.length ?? n).toLocaleString()}件中 ${n.toLocaleString()}件</b>を選択中` : "選択なし";
   $("#selClear").hidden = !n;
+  const g = $(".tb-group.sel"); g.classList.toggle("no-sel", !n); g.classList.toggle("no-groups", !store.groups.length);
   const f = store.filter;
   $("#filterChip").hidden = !f;
   if (f) $("#filterChip .fc-label").textContent = `🔎 ${f.label}（${f.ids.size.toLocaleString()}件）`;
@@ -167,6 +168,7 @@ $("#groupSave").addEventListener("click", () => {
 });
 function renderGroups() {
   $("#groupCount").textContent = store.groups.length ? store.groups.length : "";
+  renderStatus();
 }
 $("#groupBtn").addEventListener("click", () => openGroups());
 function openGroups() {

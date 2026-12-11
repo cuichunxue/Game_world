@@ -10,7 +10,8 @@ import { layout, slider, note, seg } from "../ui.js";
 import { helpBtn } from "../glossary.js";
 import { saveCSV } from "../export.js";
 
-const CLS_COLS = [["acc", "正解率", "正解率", pct], ["precision", "適合率", "適合率", fmt], ["recall", "再現率", "再現率", fmt], ["f1", "F1", "F1", fmt], ["auc", "AUC", "AUC", fmt]];
+const f3 = (v) => (v == null || Number.isNaN(v) ? "—" : v.toFixed(3));
+const CLS_COLS = [["acc", "正解率", "正解率", pct], ["precision", "適合率", "適合率", f3], ["recall", "再現率", "再現率", f3], ["f1", "F1", "F1", f3], ["auc", "AUC", "AUC", f3]];
 const REG_COLS = [["rmse", "RMSE", "RMSE", fmt], ["mae", "MAE", "MAE", fmt], ["r2", "R²", "R²", fmt], ["mape", "MAPE", "MAPE", pct]];
 
 register({
@@ -79,7 +80,7 @@ register({
           ${COLS.slice(1).map(([k, , , f]) => `<td>${m.metrics[k] == null || Number.isNaN(m.metrics[k]) ? "—" : f(m.metrics[k])}</td>`).join("")}
           ${cls ? `<td><button type="button" class="mini-btn" data-cls="${esc(m.nodeId)}" aria-expanded="${openCls === m.nodeId}">クラス別</button></td>` : ""}</tr>`;
         if (cls && openCls === m.nodeId) {
-          html += `<tr class="sub"><td colspan="${COLS.length + 2}"><table class="score small"><thead><tr><th>クラス</th><th>適合率</th><th>再現率</th><th>F1</th><th>件数</th></tr></thead><tbody>${m.metrics.perClass.map((c) => `<tr><td>${esc(c.cls)}</td><td>${fmt(c.precision)}</td><td>${fmt(c.recall)}</td><td>${fmt(c.f1)}</td><td>${c.support}</td></tr>`).join("")}</tbody></table></td></tr>`;
+          html += `<tr class="sub"><td colspan="${COLS.length + 2}"><table class="score small"><thead><tr><th>クラス</th><th>適合率</th><th>再現率</th><th>F1</th><th>件数</th></tr></thead><tbody>${m.metrics.perClass.map((c) => `<tr><td>${esc(c.cls)}</td><td>${f3(c.precision)}</td><td>${f3(c.recall)}</td><td>${f3(c.f1)}</td><td>${c.support}</td></tr>`).join("")}</tbody></table></td></tr>`;
         }
       }
       html += `</tbody></table></div><p class="pn-note">💡 モデルの設定を動かすと、ここの成績もその場で変わります。続けて「ROC 曲線」「Confusion Matrix」をつなぐと、どこを間違えたか見られます。</p>`;
