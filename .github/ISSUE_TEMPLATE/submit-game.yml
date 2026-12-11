@@ -70,7 +70,7 @@ body:
     id: genres
     attributes:
       label: ジャンル
-      description: "カンマ区切り: action, casual, timing, party, puzzle, comedy"
+      description: "カンマ区切り: action, casual, timing, party, puzzle, comedy, learn"
       placeholder: casual, comedy
     validations:
       required: true

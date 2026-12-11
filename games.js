@@ -35,6 +35,7 @@ window.GENRES = {
   party:   { label: "パーティー", emoji: "🎉" },
   puzzle:  { label: "パズル",     emoji: "🧩" },
   comedy:  { label: "おバカ",     emoji: "🤪" },
+  learn:   { label: "学習・ツール", emoji: "🎓" },
 };
 
 window.CREATORS = {
@@ -48,6 +49,21 @@ window.CREATORS = {
 };
 
 window.GAMES = [
+  {
+    id: "data-mining-lab",
+    title: "データ発見ラボ",
+    catch: "つないで、さわって、データの秘密を見つけよう。",
+    desc: "ブロックを線でつなぐだけでデータ分析ができる、ビジュアルプログラミング型のデータマイニング体験ツール。表・グラフ・機械学習モデルが選択に連動して光り、スライダーを動かすと結果が即座に変わる。ガイドツアー・チャレンジ・バッジ付きで初心者でも遊びながら学べる。データはブラウザの外に送信されない。",
+    author: "cuichunxue",
+    url: "games/data-mining-lab/index.html",
+    genres: ["learn", "puzzle"],
+    devices: ["pc"],
+    minutes: 15,
+    langs: ["日本語"],
+    added: "2026-12-11",
+    emoji: "🧪",
+    colors: ["#2bb3a3", "#3a3f8f"],
+  },
   {
     id: "30-second-panic-king",
     title: "30 SECOND PANIC KING",

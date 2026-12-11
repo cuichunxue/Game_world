@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>データ発見ラボ — さわって学ぶデータマイニング</title>
+<meta name="description" content="ウィジェットを線でつなぐだけで、データの分析と機械学習を体験できるブラウザツール。グラフと表がすべて連動します。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button type="button" id="palToggle" class="icon-btn only-mobile" aria-label="パレットを開く">☰</button>
+  <a class="brand" href="../../index.html" title="GAME WORLD に戻る"><span aria-hidden="true">🧪</span><b>データ発見ラボ</b></a>
+  <div class="tb-group" role="toolbar" aria-label="ファイル">
+    <button type="button" id="newBtn" class="tb-btn" title="新規">🗒️<span>新規</span></button>
+    <button type="button" id="openBtn" class="tb-btn" title="JSON を開く">📂<span>開く</span></button>
+    <button type="button" id="saveBtn" class="tb-btn" title="JSON に保存（Ctrl+S）">💾<span>保存</span></button>
+    <button type="button" id="demoBtn" class="tb-btn" title="サンプルのワークフロー">⚡<span>サンプル</span></button>
+    <input type="file" id="openInput" accept=".json,application/json" class="sr-only" tabindex="-1">
+    <button type="button" id="undoBtn" class="tb-btn" title="取り消し（Ctrl+Z）" aria-label="取り消し" disabled>↶</button>
+    <button type="button" id="redoBtn" class="tb-btn" title="やり直し（Ctrl+Y）" aria-label="やり直し" disabled>↷</button>
+  </div>
+  <div class="tb-group sel" role="toolbar" aria-label="選択">
+    <span id="selStatus" class="sel-status" aria-live="polite">選択なし</span>
+    <button type="button" id="selClear" class="mini-btn" hidden title="選択を解除（Esc）">解除</button>
+    <div id="selMode" class="seg small" role="radiogroup" aria-label="選択モード">
+      <input type="radio" name="selmode" id="sm-new" value="new" checked><label for="sm-new" title="新しく選ぶ">新規</label>
+      <input type="radio" name="selmode" id="sm-add" value="add"><label for="sm-add" title="Shift キーでも追加できます">＋追加</label>
+      <input type="radio" name="selmode" id="sm-rem" value="remove"><label for="sm-rem" title="Alt キーでも除外できます">−除外</label>
+    </div>
+    <button type="button" id="invertBtn" class="mini-btn" title="選択を反転">反転</button>
+    <button type="button" id="groupSave" class="mini-btn" title="選んだデータに名前と色を付けて保存">＋グループ保存</button>
+    <button type="button" id="groupBtn" class="mini-btn" title="グループを比べる">🎨 グループ<span id="groupCount" class="cnt"></span></button>
+    <span id="filterChip" class="filter-chip" hidden><span class="fc-label"></span><button type="button" class="fc-x" aria-label="絞り込みを解除">✕</button></span>
+  </div>
+  <div class="tb-group right" role="toolbar" aria-label="学ぶ">
+    <button type="button" id="tourBtn" class="tb-btn" title="ガイドツアー">🧭<span>ガイド</span></button>
+    <button type="button" id="chBtn" class="tb-btn" title="チャレンジ">🚩<span>チャレンジ</span><em id="chCount"></em></button>
+    <button type="button" id="badgeBtn" class="tb-btn" title="バッジ">🏅<em id="badgeCount"></em></button>
+    <button type="button" id="glossBtn" class="tb-btn" title="用語ヘルプ">📖<span>用語</span></button>
+    <button type="button" id="themeBtn" class="tb-btn" title="ライト / ダーク" aria-label="ライトとダークを切り替え">🌓</button>
+  </div>
+</header>
+
+<main class="app">
+  <aside id="palette" class="palette" aria-label="ウィジェットパレット">
+    <input type="search" id="palSearch" placeholder="ウィジェットを探す" aria-label="ウィジェットを探す">
+    <div id="palList"></div>
+    <div class="pal-foot">
+      <p>ドラッグ、またはクリックで追加。選んでいるウィジェットがあれば自動でつなぎます。</p>
+      <div id="legend" class="port-legend" aria-label="ポートの型"></div>
+    </div>
+  </aside>
+  <section id="canvas" class="canvas" tabindex="0" aria-label="キャンバス。ウィジェットを置いて線でつなぎます"></section>
+</main>
+<div id="panels"></div>
+<noscript><p class="noscript">このツールを使うには JavaScript を有効にしてください。</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

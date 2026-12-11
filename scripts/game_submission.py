@@ -25,7 +25,7 @@ GAMES_DIR = ROOT / "games"
 CATALOG = ROOT / "games.js"
 COMMUNITY = ROOT / "community.js"
 
-GENRES = {"action", "casual", "timing", "party", "puzzle", "comedy"}
+GENRES = {"action", "casual", "timing", "party", "puzzle", "comedy", "learn"}
 DEVICES = {"pc", "mobile"}
 ID_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")

@@ -1,0 +1,105 @@
+// data/samples.js — サンプルデータ（すべてシード付き乱数で作る架空データ）
+import { rng, gauss } from "../js/util.js";
+
+const r1 = (v) => Math.round(v * 10) / 10;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/** アヤメ風（実在のアヤメのデータの平均・ばらつきを参考に作った架空データ） */
+function iris() {
+  const r = rng(7);
+  const spec = {
+    setosa: { m: [5.01, 3.43, 1.46, 0.25], s: [0.35, 0.38, 0.17, 0.11] },
+    versicolor: { m: [5.94, 2.77, 4.26, 1.33], s: [0.52, 0.31, 0.47, 0.2] },
+    virginica: { m: [6.59, 2.97, 5.55, 2.03], s: [0.64, 0.32, 0.55, 0.27] },
+  };
+  const rows = [];
+  for (const [name, { m, s }] of Object.entries(spec)) {
+    for (let i = 0; i < 50; i++) {
+      const z = gauss(r), zp = 0.75 * z + 0.66 * gauss(r);
+      rows.push({
+        "がく片の長さ": r1(clamp(m[0] + s[0] * z, 4, 8)),
+        "がく片の幅": r1(clamp(m[1] + s[1] * (0.5 * z + 0.87 * gauss(r)), 2, 4.5)),
+        "花びらの長さ": r1(clamp(m[2] + s[2] * zp, 1, 7)),
+        "花びらの幅": r1(clamp(m[3] + s[3] * (0.6 * zp + 0.8 * gauss(r)), 0.1, 2.6)),
+        "種類": name,
+      });
+    }
+  }
+  return { name: "アヤメ", rows, target: "種類", catOrder: { "種類": ["setosa", "versicolor", "virginica"] } };
+}
+
+/** タイタニック風（架空の乗客データ。年齢に欠損あり） */
+function titanic() {
+  const r = rng(42), rows = [];
+  for (let i = 0; i < 800; i++) {
+    const u = r(), cls = u < 0.24 ? "1等" : u < 0.45 ? "2等" : "3等";
+    const female = r() < 0.36;
+    let age = clamp(Math.round(30 + 14 * gauss(r)), 1, 75);
+    if (r() < 0.08) age = Math.round(1 + r() * 9);
+    const fam = Math.min(6, Math.floor(-Math.log(1 - r()) * 0.9));
+    const base = { "1等": 85, "2等": 22, "3等": 10 }[cls];
+    const fare = Math.round(base * Math.exp(0.45 * gauss(r)) * (1 + 0.15 * fam));
+    const port = r() < 0.72 ? "S" : r() < 0.6 ? "C" : "Q";
+    let z = -1.3 + 2.6 * (female ? 1 : 0) + { "1等": 1.4, "2等": 0.6, "3等": 0 }[cls] - 0.022 * (age - 30) + (age < 10 ? 1.1 : 0) - 0.3 * Math.max(fam - 2, 0);
+    const survived = r() < 1 / (1 + Math.exp(-z)) ? "はい" : "いいえ";
+    rows.push({
+      "客室クラス": cls,
+      "性別": female ? "女性" : "男性",
+      "年齢": r() < 0.18 ? null : age,
+      "同乗家族数": fam,
+      "運賃": fare,
+      "乗船港": port,
+      "生存": survived,
+    });
+  }
+  return { name: "タイタニック風", rows, target: "生存", catOrder: { "客室クラス": ["1等", "2等", "3等"], "生存": ["いいえ", "はい"] } };
+}
+
+/** 家賃（回帰の練習用の架空データ） */
+function rent() {
+  const r = rng(11), rows = [];
+  const areas = ["都心", "下町", "郊外"];
+  for (let i = 0; i < 500; i++) {
+    const area = areas[Math.floor(r() * 3)];
+    const size = Math.round(clamp(18 + Math.abs(gauss(r)) * 22 + r() * 10, 15, 90));
+    const age = Math.round(r() * 40);
+    const walk = Math.round(clamp(1 + Math.abs(gauss(r)) * 9, 1, 25));
+    const floor = 1 + Math.floor(r() * 12);
+    const price = 2 + 0.17 * size - 0.06 * age - 0.08 * walk + 0.05 * floor + { "都心": 2.2, "下町": 0.7, "郊外": 0 }[area] + 0.6 * gauss(r);
+    rows.push({ "広さ(㎡)": size, "築年数": age, "駅徒歩(分)": walk, "階": floor, "エリア": area, "家賃(万円)": r1(Math.max(2, price)) });
+  }
+  return { name: "家賃", rows, target: "家賃(万円)", catOrder: { "エリア": areas } };
+}
+
+/** 1万行（大量データでの操作確認用。4つの群がある） */
+function big() {
+  const r = rng(99), rows = [];
+  const centers = [[2, 2, 1], [7, 3, 4], [4, 8, 2], [8, 8, 7]];
+  for (let i = 0; i < 10000; i++) {
+    const g = Math.floor(r() * 4), c = centers[g];
+    rows.push({ x: r1(c[0] + gauss(r) * 1.1), y: r1(c[1] + gauss(r) * 1.1), z: r1(c[2] + gauss(r) * 1.5), "スコア": Math.round(clamp(50 + 12 * gauss(r) + g * 5, 0, 100)), "群": "G" + (g + 1) });
+  }
+  return { name: "1万行データ", rows, target: "群", catOrder: { "群": ["G1", "G2", "G3", "G4"] } };
+}
+
+export const SAMPLES = {
+  iris: { label: "アヤメ", emoji: "🌸", desc: "3種類のアヤメの花の大きさ（150行）。分類の入門に。", make: iris },
+  titanic: { label: "タイタニック風", emoji: "🚢", desc: "架空の乗客データ（800行）。生き残った人の特徴を探そう。年齢に欠損あり。", make: titanic },
+  rent: { label: "家賃", emoji: "🏠", desc: "部屋の条件と家賃（500行）。数値を当てる「回帰」の練習に。", make: rent },
+  big: { label: "1万行データ", emoji: "🗻", desc: "4つの群を持つ大きめのデータ（10,000行）。動きの軽さを体験。", make: big },
+};
+
+const cache = new Map();
+/** 列の型を推定してデータ形式 { columns, rows, target } に変換 */
+export function loadSample(key) {
+  if (!cache.has(key)) {
+    const s = SAMPLES[key].make();
+    const names = Object.keys(s.rows[0]);
+    const columns = names.map((name) => {
+      const isNum = s.rows.every((row) => row[name] == null || typeof row[name] === "number");
+      return isNum ? { name, type: "num" } : { name, type: "cat", values: s.catOrder?.[name] || [...new Set(s.rows.map((row) => row[name]))].filter((v) => v != null).sort() };
+    });
+    cache.set(key, { name: s.name, columns, rows: s.rows, target: s.target });
+  }
+  return cache.get(key);
+}
