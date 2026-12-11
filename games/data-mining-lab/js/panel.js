@@ -5,19 +5,28 @@ import { h, esc } from "./util.js";
 import { helpBtn } from "./glossary.js";
 import { CATEGORIES, getDef } from "./registry.js";
 import { suggestionsFor } from "./assist.js";
+import { saveImage } from "./export.js";
 
 const panels = new Map(); // nodeId → { win, inst, body }
 let layer = null, zTop = 10, cascade = 0;
 
 export function initPanels(el) {
   layer = el;
-  bus.on("node:output", (n) => { const p = panels.get(n.id); if (p) { safe(() => p.inst?.update?.()); renderNext(p, n); } });
+  bus.on("node:output", (n) => { const p = panels.get(n.id); if (p) { safe(() => p.inst?.update?.()); renderNext(p, n); syncExports(p); } });
   bus.on("node:status", (n) => { const p = panels.get(n.id); if (p) status(p, n); });
   bus.on("node:reset", (n) => { if (panels.has(n.id)) rebuild(n); });
   bus.on("node:remove", (n) => closePanel(n.id));
   const refresh = () => { for (const [id, p] of panels) renderNext(p, engine.get(id)); };
   bus.on("link:add", refresh);
   bus.on("link:remove", refresh);
+}
+
+/** 書き出しボタン：CSV はパネルが exportCSV を持つとき、画像はグラフが表示されているとき */
+const chartOf = (p) => p.inst?.chartEl?.() || [...p.body.querySelectorAll(".pn-chart")].find((el) => el.offsetWidth && el.querySelector("svg, canvas"));
+function syncExports(p) {
+  const out = p.inst?.canExport ? p.inst.canExport() : !!p.inst?.exportCSV;
+  p.win.querySelector(".pn-csv").hidden = !out;
+  requestAnimationFrame(() => { p.win.querySelector(".pn-img").hidden = !chartOf(p); });
 }
 
 /** 次のおすすめ（つないで開く）— 初心者の「次に何をつなぐ？」を解消 */
@@ -92,6 +101,8 @@ export function openPanel(node, pos) {
       h("h3", {}, def.name),
       h("span", { class: "pn-status" }),
       def.help ? helpBtn(def.help) : null,
+      h("button", { type: "button", class: "pn-exp pn-csv", hidden: true, title: "結果を CSV で保存（Excel で開けます）" }, "⤓ CSV"),
+      h("button", { type: "button", class: "pn-exp pn-img", hidden: true, title: "グラフを PNG 画像で保存" }, "📷"),
       h("button", { type: "button", class: "pn-close", "aria-label": "閉じる", title: "閉じる（Esc）" }, "×")),
     h("p", { class: "pn-desc" }, def.desc),
     h("div", { class: "pn-msg", hidden: true }),
@@ -120,6 +131,12 @@ export function openPanel(node, pos) {
   safe(() => { p.inst = def.renderPanel?.(body, api) || null; p.inst?.update?.(); });
   status(p, node);
   renderNext(p, node);
+  syncExports(p);
+  win.querySelector(".pn-csv").addEventListener("click", () => safe(() => p.inst?.exportCSV?.()));
+  win.querySelector(".pn-img").addEventListener("click", () => {
+    const el = chartOf(p);
+    if (el) saveImage(el, def.name, { title: `${def.name}${node.state.badge ? "　" + node.state.badge : ""}` }).catch((e) => bus.emit("toast", { msg: "画像を保存できませんでした：" + e.message, type: "error" }));
+  });
 
   // ドラッグで移動
   const head = win.querySelector(".pn-head");

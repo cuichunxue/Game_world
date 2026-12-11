@@ -4,6 +4,7 @@ import { bus, viewRows, setEdit, isFiltered, store } from "../store.js";
 import { selectionOut, emptyView, SELECT_HINT } from "./_shared.js";
 import { createTable } from "../charts/table.js";
 import { h } from "../util.js";
+import { saveDataCSV } from "../export.js";
 
 register({
   type: "table", name: "Data Table", category: "data", icon: "📋",
@@ -39,6 +40,11 @@ register({
       hint.innerHTML = `${SELECT_HINT}${d.raw ? "　ダブルクリック：セル編集" : ""}${isFiltered(d.rows, api.node.id) ? `　<b class="warn">🔎 他のビューで絞り込み中：${store.filter.label}</b>` : ""}${sub ? "　◆：部分集合（Selection 入力）の行" : ""}`;
     };
     api.on("filter", ({ source }) => { if (source !== api.node.id) update(); });
-    return { update, destroy: () => table?.destroy() };
+    return {
+      update, destroy: () => table?.destroy(),
+      canExport: () => !!api.inputs.Data,
+      // 表示中の行（検索・列フィルタ・並べ替えを反映）を書き出す
+      exportCSV: () => saveDataCSV(api.inputs.Data.name || "data", api.inputs.Data, table?.rows() || api.inputs.Data.rows),
+    };
   },
 });

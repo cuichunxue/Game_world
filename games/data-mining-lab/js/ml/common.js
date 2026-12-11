@@ -67,7 +67,8 @@ export function buildEncoder(rows, columns, features, scale = true) {
 }
 
 /* ---------- 評価指標 ---------- */
-export function classificationMetrics(actual, pred, classes) {
+/** 分類の指標：正解率・適合率・再現率・F1（マクロ平均）・クラス別・混同行列。probs があれば AUC と対数損失も */
+export function classificationMetrics(actual, pred, classes, probs = null) {
   const k = classes.length, idx = new Map(classes.map((c, i) => [c, i]));
   const cm = Array.from({ length: k }, () => new Array(k).fill(0));
   let ok = 0, n = 0;
@@ -77,16 +78,72 @@ export function classificationMetrics(actual, pred, classes) {
     cm[a][p]++; n++;
     if (a === p) ok++;
   }
-  let f1 = 0;
+  const perClass = [];
+  let f1 = 0, prec = 0, rec = 0, wf1 = 0, used = 0;
   for (let c = 0; c < k; c++) {
     const tp = cm[c][c];
     let fp = 0, fn = 0;
     for (let j = 0; j < k; j++) { if (j !== c) { fp += cm[j][c]; fn += cm[c][j]; } }
-    const prec = tp + fp ? tp / (tp + fp) : 0, rec = tp + fn ? tp / (tp + fn) : 0;
-    f1 += prec + rec ? (2 * prec * rec) / (prec + rec) : 0;
+    const support = tp + fn;
+    const pr = tp + fp ? tp / (tp + fp) : 0, re = support ? tp / support : 0, f = pr + re ? (2 * pr * re) / (pr + re) : 0;
+    perClass.push({ cls: classes[c], precision: pr, recall: re, f1: f, support });
+    if (support || tp + fp) { f1 += f; prec += pr; rec += re; used++; }
+    wf1 += f * support;
   }
-  return { acc: n ? ok / n : 0, f1: k ? f1 / k : 0, n, cm };
+  const out = { acc: n ? ok / n : 0, precision: used ? prec / used : 0, recall: used ? rec / used : 0, f1: used ? f1 / used : 0, f1w: n ? wf1 / n : 0, n, cm, perClass };
+  if (probs && probs.some(Boolean)) {
+    const P = [], A = [];
+    for (let i = 0; i < actual.length; i++) if (probs[i] && idx.has(actual[i])) { P.push(probs[i]); A.push(idx.get(actual[i])); }
+    out.auc = macroAUC(A, P, k);
+    let ll = 0;
+    for (let i = 0; i < A.length; i++) ll -= Math.log(Math.min(1 - 1e-15, Math.max(1e-15, P[i][A[i]] ?? 0)));
+    out.logloss = A.length ? ll / A.length : null;
+  }
+  return out;
 }
+
+/** 2値の AUC（順位和＝マン・ホイットニー。同点は平均順位） */
+export function aucBinary(scores, labels) {
+  const n = scores.length, order = scores.map((s, i) => i).sort((a, b) => scores[a] - scores[b]);
+  const rank = new Float64Array(n);
+  for (let i = 0; i < n;) {
+    let j = i;
+    while (j + 1 < n && scores[order[j + 1]] === scores[order[i]]) j++;
+    const r = (i + j) / 2 + 1;
+    for (let t = i; t <= j; t++) rank[order[t]] = r;
+    i = j + 1;
+  }
+  let pos = 0, sum = 0;
+  for (let i = 0; i < n; i++) if (labels[i]) { pos++; sum += rank[i]; }
+  const neg = n - pos;
+  if (!pos || !neg) return null;
+  return (sum - (pos * (pos + 1)) / 2) / (pos * neg);
+}
+/** 多クラスは「1対その他」の AUC をクラスで平均（2クラスなら正例側の AUC） */
+export function macroAUC(A, P, k) {
+  if (k === 2) return aucBinary(P.map((p) => p[1]), A.map((a) => (a === 1 ? 1 : 0)));
+  let s = 0, m = 0;
+  for (let c = 0; c < k; c++) { const v = aucBinary(P.map((p) => p[c]), A.map((a) => (a === c ? 1 : 0))); if (v != null) { s += v; m++; } }
+  return m ? s / m : null;
+}
+/** ROC 曲線の点 [{fpr, tpr, thr}]（最大 maxPts 点に間引く） */
+export function rocCurve(scores, labels, maxPts = 200) {
+  const order = scores.map((s, i) => i).sort((a, b) => scores[b] - scores[a]);
+  const P = labels.filter(Boolean).length, N = labels.length - P;
+  if (!P || !N) return null;
+  const pts = [{ fpr: 0, tpr: 0, thr: Infinity }];
+  let tp = 0, fp = 0;
+  for (let i = 0; i < order.length; i++) {
+    const j = order[i];
+    labels[j] ? tp++ : fp++;
+    if (i + 1 < order.length && scores[order[i + 1]] === scores[j]) continue;
+    pts.push({ fpr: fp / N, tpr: tp / P, thr: scores[j] });
+  }
+  if (pts.length <= maxPts) return pts;
+  const step = (pts.length - 1) / (maxPts - 1);
+  return Array.from({ length: maxPts }, (_, i) => pts[Math.round(i * step)]);
+}
+
 export function regressionMetrics(actual, pred) {
   let n = 0, se = 0, ae = 0, sy = 0;
   for (let i = 0; i < actual.length; i++) if (isNum(actual[i]) && isNum(pred[i])) { n++; sy += actual[i]; }
@@ -97,7 +154,9 @@ export function regressionMetrics(actual, pred) {
     const e = actual[i] - pred[i];
     se += e * e; ae += Math.abs(e); st += (actual[i] - my) ** 2;
   }
-  return { rmse: n ? Math.sqrt(se / n) : NaN, mae: n ? ae / n : NaN, r2: st ? 1 - se / st : NaN, n };
+  let pe = 0, pn = 0;
+  for (let i = 0; i < actual.length; i++) if (isNum(actual[i]) && isNum(pred[i]) && actual[i] !== 0) { pe += Math.abs((actual[i] - pred[i]) / actual[i]); pn++; }
+  return { rmse: n ? Math.sqrt(se / n) : NaN, mae: n ? ae / n : NaN, r2: st ? 1 - se / st : NaN, mape: pn ? pe / pn : null, n };
 }
 
 /** k 分割の割り当て（クラスごとに混ぜて層化） */

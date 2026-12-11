@@ -180,6 +180,9 @@ h2, h3, h4 { margin: 0; }
 .pn-status.s-done { background: #d1fae5; color: #065f46; }
 .pn-status.s-error { background: #ffe4e6; color: #9f1239; }
 .pn-status.s-running { background: #fef3c7; color: #92400e; }
+.pn-exp { border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); height: 26px; padding: 0 8px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.pn-exp:hover { border-color: var(--accent); }
+.pn-exp[hidden] { display: none; }
 .pn-close { border: 0; background: var(--card); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 16px; }
 .pn-desc { margin: 0 14px 6px; font-size: 12px; color: var(--sub); }
 .pn-msg { margin: 0 12px 6px; padding: 6px 10px; border-radius: 10px; font-size: 12.5px; background: #fef3c7; color: #78350f; }
@@ -491,3 +494,49 @@ kbd { background: var(--card); border: 1px solid var(--line); border-bottom-widt
 @media (max-width: 480px) {
   #shareBtn, #openBtn { display: none; } /* スマホでは共有・読み込みより、状態表示を優先 */
 }
+
+/* ---------- 集計・列の計算・行の絞り込み ---------- */
+.agg-form { display: flex; flex-direction: column; gap: 10px; }
+.agg-specs { display: flex; flex-direction: column; gap: 6px; }
+.agg-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 4px; align-items: center; }
+.agg-row.cond { grid-template-columns: 1fr; padding: 6px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.agg-row select, .agg-row input, .fx-row input, .fx-row textarea { width: 100%; min-width: 0; font: inherit; font-size: 12.5px; padding: 4px 6px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+.agg-row input[hidden] { display: none; }
+.agg-row .mini-btn { justify-self: end; }
+.pn-grid.wide:has(.agg-form) { grid-template-columns: 250px 1fr; }
+.fx-row { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
+.fx-top { display: flex; gap: 4px; }
+.fx-row textarea { font-family: ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+.fx-msg { font-size: 11.5px; color: var(--sub); min-height: 1em; }
+.fx-msg.ok { color: var(--ok); }
+.fx-msg.ng { color: var(--ng); }
+.fx-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.fx-chip { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 2px 8px; font-size: 11.5px; cursor: pointer; }
+.fx-chip:hover { border-color: var(--accent); }
+.fx-funcs { font-size: 12px; }
+.fx-funcs ul { margin: 6px 0 0; padding-left: 0; list-style: none; max-height: 180px; overflow: auto; }
+.fx-funcs li { padding: 2px 0; color: var(--sub); }
+.fx-funcs code { color: var(--ink); font-weight: 700; }
+.mini-table th.is-new, .mini-table td.is-new { background: color-mix(in srgb, var(--c4) 12%, transparent); font-weight: 700; }
+.mini-table th.is-new { color: var(--c4); }
+
+/* ---------- 棒・折れ線グラフ／ROC ---------- */
+.barbox { flex: 1 1 0; min-height: 260px; overflow: hidden; }
+.bar-svg text.ax, .roc-box text.ax, .imp-box text.ax { font-size: 11px; fill: var(--sub); }
+svg text.ax-t { font-size: 11.5px; fill: var(--sub); font-weight: 600; }
+svg text.val { font-size: 10.5px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+svg .axis { stroke: var(--sub); }
+.bar-hit { cursor: pointer; outline: none; }
+.bar-hit:hover rect:first-of-type, .bar-hit:focus-visible rect:first-of-type { filter: brightness(1.12); stroke: var(--ink); stroke-width: 1.5; }
+.bar-sel { fill: #f97316; opacity: .95; stroke: var(--ink); stroke-width: .8; pointer-events: none; }
+.roc-box { flex: 1 1 0; min-height: 260px; overflow: hidden; align-items: center; }
+.roc-stats { font-size: 12px; }
+.cm-mini { border-collapse: collapse; font-size: 11.5px; width: 100%; margin-bottom: 6px; }
+.cm-mini th, .cm-mini td { border: 1px solid var(--grid); padding: 3px 5px; text-align: center; }
+.cm-mini td.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.cm-mini td.ng { background: color-mix(in srgb, var(--ng) 14%, transparent); }
+.imp-box svg { max-width: 100%; }
+.score-wrap { overflow: auto; }
+table.score.small { font-size: 11.5px; margin: 4px 0; }
+table.score tr.sub > td { background: var(--card); }
+.pn-msg.m-warn { display: block; }

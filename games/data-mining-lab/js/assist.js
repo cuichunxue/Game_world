@@ -4,29 +4,34 @@
 //  ・リンク共有：ワークフローを URL に入れて共有（講師→受講者）。CSV の中身や編集値は含めない（プライバシー）
 //  ・チャレンジのスターター：必要なウィジェットだけ置いた状態から始められる
 import { engine } from "./engine.js";
-import { decodeCSV } from "./widgets/file.js";
+import { decodeCSV } from "./csv.js";
 
 /** ウィジェットごとの「次のおすすめ」 */
 const DATA_NEXT = [
   { type: "table", why: "表で中身を見る" },
+  { type: "groupby", why: "グループごとに集計する" },
+  { type: "barchart", why: "棒グラフにする" },
   { type: "scatter", why: "2つの列の関係を見る" },
+  { type: "rf", why: "予測モデルを作る", needTarget: true },
   { type: "distributions", why: "値の分布を見る" },
   { type: "insights", why: "気づきを自動で探す" },
-  { type: "tree", why: "予測モデルを作る", needTarget: true },
 ];
 const VIZ_NEXT = [{ type: "table", why: "選んだ行だけを表に出す", toPort: "Data" }];
 export const SUGGEST = {
   sample: DATA_NEXT, file: DATA_NEXT, selectcols: DATA_NEXT, preprocess: DATA_NEXT, featstats: DATA_NEXT, sampler: DATA_NEXT,
+  selectrows: DATA_NEXT, formula: DATA_NEXT,
+  groupby: [{ type: "barchart", why: "集計をグラフにする" }, { type: "table", why: "表で見る" }],
+  barchart: VIZ_NEXT,
   table: [{ type: "scatter", why: "グラフにする" }, { type: "distributions", why: "分布を見る" }, { type: "boxplot", why: "グループで比べる" }],
   scatter: VIZ_NEXT, distributions: VIZ_NEXT, boxplot: VIZ_NEXT,
   kmeans: [{ type: "scatter", why: "クラスタを色分けで見る" }, { type: "table", why: "表で見る" }],
-  knn: modelNext(), logreg: modelNext(), tree: modelNext(), linreg: modelNext(),
-  testscore: [{ type: "confusion", why: "どこで間違えたか見る" }, { type: "compare", why: "モデルを比べる" }],
-  predictions: [{ type: "confusion", why: "どこで間違えたか見る" }],
+  knn: modelNext(), logreg: modelNext(), tree: modelNext(), linreg: modelNext(), rf: modelNext(), nb: modelNext(),
+  testscore: [{ type: "roc", why: "ROC 曲線としきい値" }, { type: "confusion", why: "どこで間違えたか見る" }, { type: "compare", why: "モデルを比べる" }],
+  predictions: [{ type: "confusion", why: "どこで間違えたか見る" }, { type: "roc", why: "ROC 曲線としきい値" }],
   confusion: [{ type: "table", why: "間違えた行を表に出す", toPort: "Data" }],
 };
 function modelNext() {
-  return [{ type: "testscore", why: "成績（正解率）を測る" }, { type: "whatif", why: "もしもを試す" }, { type: "predictions", why: "1件ずつの予測を見る" }];
+  return [{ type: "testscore", why: "成績（正解率）を測る" }, { type: "importance", why: "効いている列を調べる" }, { type: "whatif", why: "もしもを試す" }, { type: "predictions", why: "1件ずつの予測を見る" }];
 }
 
 const dataSource = (id) => engine.links.find((l) => l.to === id && l.toPort === "Data");

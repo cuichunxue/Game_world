@@ -4,12 +4,17 @@ import { fitKNN } from "./knn.js";
 import { fitLogReg } from "./logreg.js";
 import { fitTree } from "./tree.js";
 import { fitLinReg } from "./linreg.js";
+import { fitForest } from "./forest.js";
+import { fitNB } from "./nb.js";
+import { rng } from "./common.js";
 
 export const LEARNERS = {
   knn: { name: "kNN", fit: fitKNN, tasks: ["classification", "regression"] },
   logreg: { name: "ロジスティック回帰", fit: fitLogReg, tasks: ["classification"] },
   tree: { name: "決定木", fit: fitTree, tasks: ["classification", "regression"] },
   linreg: { name: "線形回帰", fit: fitLinReg, tasks: ["regression"] },
+  rf: { name: "ランダムフォレスト", fit: fitForest, tasks: ["classification", "regression"] },
+  nb: { name: "ナイーブベイズ", fit: fitNB, tasks: ["classification"] },
 };
 const TASK_JA = { classification: "分類（カテゴリを当てる）", regression: "回帰（数値を当てる）" };
 
@@ -19,7 +24,7 @@ export function fit(kind, params, data, { classes, features } = {}) {
   const task = taskOf(data);
   if (!task) throw new MLError("目的変数が設定されていません。「Select Columns」で当てたい列（目的変数）を選んでください。");
   if (!L.tasks.includes(task)) {
-    throw new MLError(`${L.name}は${L.tasks.map((t) => TASK_JA[t]).join("・")}に使います。目的変数「${data.target}」は${task === "regression" ? "数値" : "カテゴリ"}なので、${task === "regression" ? "線形回帰・kNN・決定木" : "kNN・ロジスティック回帰・決定木"}を使ってください。`);
+    throw new MLError(`${L.name}は${L.tasks.map((t) => TASK_JA[t]).join("・")}に使います。目的変数「${data.target}」は${task === "regression" ? "数値" : "カテゴリ"}なので、${task === "regression" ? "線形回帰・ランダムフォレスト・kNN・決定木" : "ランダムフォレスト・ロジスティック回帰・kNN・決定木・ナイーブベイズ"}を使ってください。`);
   }
   features ||= featureNames(data);
   if (!features.length) throw new MLError("学習に使う列（特徴量）がありません。「Select Columns」で列を選んでください。");
@@ -45,7 +50,7 @@ export function metricsOf(task, res, classes) {
   if (!has.length) return null;
   const idx = res.actual.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0);
   const a = idx.map((i) => res.actual[i]), p = idx.map((i) => res.pred[i]);
-  return task === "classification" ? classificationMetrics(a, p, classes) : regressionMetrics(a, p);
+  return task === "classification" ? classificationMetrics(a, p, classes, res.probs ? idx.map((i) => res.probs[i]) : null) : regressionMetrics(a, p);
 }
 
 /** k 分割交差検証 */
@@ -67,4 +72,50 @@ export function crossValidate(kind, params, data, folds = 5, seed = 1) {
     });
   }
   return { ...out, task, classes, metrics: metricsOf(task, out, classes) };
+}
+
+/** ホールドアウト検証：層化して train 割合で分け、学習データで学習 → テストデータで評価 */
+export function holdout(kind, params, data, ratio = 0.7, seed = 1) {
+  const task = taskOf(data);
+  if (!task) throw new MLError("目的変数が設定されていません。「Select Columns」で目的変数を選んでください。");
+  const rows = data.rows.filter((r) => r[data.target] != null);
+  const classes = task === "classification" ? classesOf(data) : null;
+  const r = rng(seed), groups = new Map();
+  rows.forEach((row, i) => { const key = task === "classification" ? row[data.target] : 0; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(i); });
+  const isTrain = new Uint8Array(rows.length);
+  for (const idx of groups.values()) {
+    for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const nt = Math.max(1, Math.min(idx.length - 1, Math.round(idx.length * ratio)));
+    idx.forEach((ix, j) => (isTrain[ix] = j < nt ? 1 : 0));
+  }
+  const train = rows.filter((_, i) => isTrain[i]), test = rows.filter((_, i) => !isTrain[i]);
+  if (test.length < 2) throw new MLError("テストに回せる行が少なすぎます。学習の割合を下げてください。");
+  const m = fit(kind, params, { ...data, rows: train }, { classes });
+  const res = predictAll(m, test);
+  return { ...res, task, classes, metrics: metricsOf(task, res, classes), trainSize: train.length, testSize: test.length };
+}
+
+/** 置換重要度：列の値をシャッフルしたときに成績がどれだけ落ちるか（モデルの種類を問わず使える説明手法） */
+export function permutationImportance(kind, params, train, test, { repeats = 3, seed = 7, classes } = {}) {
+  const m = fit(kind, params, train, { classes });
+  const rows = test.rows.filter((r) => r[m.target] != null);
+  if (rows.length < 5) throw new MLError("重要度を測るには、目的変数のある行が 5 行以上必要です。");
+  const score = (rs) => {
+    const res = predictAll(m, rs), mt = metricsOf(m.task, res, m.classes);
+    return m.task === "classification" ? mt.acc : -mt.rmse;
+  };
+  const base = score(rows), r = rng(seed), out = [];
+  for (const f of m.features) {
+    const drops = [];
+    for (let k = 0; k < repeats; k++) {
+      const vals = rows.map((x) => x[f]);
+      for (let i = vals.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [vals[i], vals[j]] = [vals[j], vals[i]]; }
+      drops.push(base - score(rows.map((x, i) => ({ ...x, [f]: vals[i] }))));
+    }
+    const mean = drops.reduce((a, b) => a + b, 0) / repeats;
+    const sd = Math.sqrt(drops.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, repeats - 1));
+    out.push({ feature: f, mean, sd });
+  }
+  out.sort((a, b) => b.mean - a.mean);
+  return { task: m.task, base: m.task === "classification" ? base : -base, metric: m.task === "classification" ? "正解率" : "RMSE", items: out, n: rows.length, model: m.name };
 }

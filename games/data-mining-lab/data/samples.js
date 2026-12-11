@@ -82,10 +82,39 @@ function big() {
   return { name: "1万行データ", rows, target: "群", catOrder: { "群": ["G1", "G2", "G3", "G4"] } };
 }
 
+/** 小売の売上（集計・可視化・需要予測の練習用。日付・店舗・カテゴリ・天気・会員・リピートの有無） */
+function sales() {
+  const r = rng(2024), rows = [];
+  const stores = ["渋谷", "新宿", "池袋", "横浜"], storeK = { 渋谷: 1.25, 新宿: 1.15, 池袋: 0.95, 横浜: 0.85 };
+  const cats = ["食品", "飲料", "日用品", "雑貨"], price = { 食品: 480, 飲料: 160, 日用品: 650, 雑貨: 1200 };
+  const p2 = (n) => String(n).padStart(2, "0");
+  for (let i = 0; i < 3000; i++) {
+    const doy = Math.floor(r() * 365), dt = new Date(Date.UTC(2024, 0, 1 + doy));
+    const m = dt.getUTCMonth() + 1, wd = dt.getUTCDay(), weekend = wd === 0 || wd === 6;
+    const temp = r1(16 - 10 * Math.cos(((doy - 15) / 365) * 2 * Math.PI) + 3 * gauss(r));
+    const weather = r() < 0.62 ? "晴れ" : r() < 0.7 ? "くもり" : "雨";
+    const store = stores[Math.floor(r() * 4)], cat = cats[Math.floor(r() * 4)];
+    const member = r() < 0.45 ? "はい" : "いいえ";
+    let qty = 1 + Math.floor(-Math.log(1 - r()) * (1.6 * storeK[store] * (weekend ? 1.3 : 1) * (weather === "雨" ? 0.75 : 1)));
+    if (cat === "飲料") qty += Math.max(0, Math.round((temp - 20) / 4));
+    const unit = Math.round(price[cat] * Math.exp(0.25 * gauss(r)) / 10) * 10;
+    const amount = unit * qty;
+    const z = -1.2 + (member === "はい" ? 1.5 : 0) + 0.00035 * amount + (weekend ? 0.3 : 0) + (store === "渋谷" ? 0.3 : 0) - (weather === "雨" ? 0.2 : 0);
+    rows.push({
+      "日付": `2024-${p2(m)}-${p2(dt.getUTCDate())}`, "店舗": store, "カテゴリ": cat, "天気": weather, "気温": temp,
+      "単価": unit, "数量": qty, "売上": amount, "会員": member,
+      "リピート": r() < 1 / (1 + Math.exp(-z)) ? "はい" : "いいえ",
+    });
+  }
+  rows.sort((a, b) => (a["日付"] < b["日付"] ? -1 : 1));
+  return { name: "売上", rows, target: "リピート", catOrder: { "店舗": stores, "カテゴリ": cats, "天気": ["晴れ", "くもり", "雨"], "リピート": ["いいえ", "はい"] }, dateCols: ["日付"] };
+}
+
 export const SAMPLES = {
   iris: { label: "アヤメ", emoji: "🌸", desc: "3種類のアヤメの花の大きさ（150行）。分類の入門に。", make: iris },
   titanic: { label: "タイタニック風", emoji: "🚢", desc: "架空の乗客データ（800行）。生き残った人の特徴を探そう。年齢に欠損あり。", make: titanic },
   rent: { label: "家賃", emoji: "🏠", desc: "部屋の条件と家賃（500行）。数値を当てる「回帰」の練習に。", make: rent },
+  sales: { label: "売上", emoji: "🛒", desc: "小売店の売上明細（3,000行・2024年）。集計・グラフ・リピート予測の練習に。日付あり。", make: sales },
   big: { label: "1万行データ", emoji: "🗻", desc: "4つの群を持つ大きめのデータ（10,000行）。動きの軽さを体験。", make: big },
 };
 
@@ -97,6 +126,7 @@ export function loadSample(key) {
     const names = Object.keys(s.rows[0]);
     const columns = names.map((name) => {
       const isNum = s.rows.every((row) => row[name] == null || typeof row[name] === "number");
+      if (s.dateCols?.includes(name)) return { name, type: "cat", date: true, ignore: true, values: [...new Set(s.rows.map((row) => row[name]))].sort() };
       return isNum ? { name, type: "num" } : { name, type: "cat", values: s.catOrder?.[name] || [...new Set(s.rows.map((row) => row[name]))].filter((v) => v != null).sort() };
     });
     cache.set(key, { name: s.name, columns, rows: s.rows, target: s.target });

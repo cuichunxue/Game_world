@@ -4,6 +4,7 @@
 export const CATEGORIES = [
   { id: "data", label: "データ", color: "#f59e0b" },
   { id: "prep", label: "前処理", color: "#14b8a6" },
+  { id: "agg", label: "集計", color: "#0ea5e9" },
   { id: "viz", label: "可視化", color: "#ec4899" },
   { id: "model", label: "モデル", color: "#6366f1" },
   { id: "eval", label: "評価", color: "#10b981" },

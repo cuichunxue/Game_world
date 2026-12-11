@@ -1,0 +1,26 @@
+name: データ発見ラボ テスト
+
+on:
+  push:
+    paths:
+      - "games/data-mining-lab/**"
+      - ".github/workflows/dml-tests.yml"
+  pull_request:
+    paths:
+      - "games/data-mining-lab/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 構文チェック
+        run: for f in $(find games/data-mining-lab -name '*.js' -o -name '*.mjs'); do node --check "$f" || exit 1; done
+      - name: ユニットテスト
+        run: node --test games/data-mining-lab/tests/*.test.mjs
