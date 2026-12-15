@@ -15,7 +15,7 @@ export function createCanvas(root, { onOpen, onFiles }) {
   temp.setAttribute("class", "link temp");
   const world = h("div", { id: "world" });
   world.append(svg);
-  // 入口：利用者のタイプ別に4つの始め方（はじめて／すぐ体験／自分のデータ／腕試し）
+  // 入口：自分のデータ（貼り付け／CSV）を先頭に、はじめて／すぐ体験／腕試し
   const route = (act, icon, title, sub) => h("button", { type: "button", class: `ce-route r-${act}`, "data-act": act },
     h("span", { class: "cr-icon", "aria-hidden": "true" }, icon), h("b", {}, title), h("small", {}, sub));
   const empty = h("div", { class: "canvas-empty", role: "region", "aria-label": "始め方を選ぶ" },
@@ -23,11 +23,12 @@ export function createCanvas(root, { onOpen, onFiles }) {
     h("h2", { class: "ce-title" }, "どこから始める？"),
     h("p", { class: "ce-mobile" }, "📱 スマホでは「完成例をさわる」がおすすめ。組み立てはパソコンが快適です。"),
     h("div", { class: "ce-routes" },
+      route("paste", "📋", "Excel から貼り付け", "表をコピーして Ctrl+V"),
+      route("csv", "📄", "CSV ファイルで分析", "ファイルを選ぶ／ここへドロップ"),
       route("tour", "🧭", "ガイド付きで作る", "はじめての方・3分"),
       route("demo", "⚡", "完成例をさわる", "グラフと表の連動をすぐ体験"),
-      route("csv", "📄", "自分の CSV で分析", "ファイルを選ぶ／ここへドロップ"),
       route("challenge", "🚩", "チャレンジに挑戦", "7つのお題で腕試し")),
-    h("p", { class: "ce-foot" }, "自分で組むときは、左のパレットからウィジェットを置き、右の●（出力）から左の●（入力）へ線を引きます。🔒 データは外部に送信されません。"));
+    h("p", { class: "ce-foot" }, "自分で組むときは、左のパレットからウィジェットを置き、右の●（出力）から左の●（入力）へ線を引きます。Excel の表は、この画面で Ctrl+V するだけでも読み込めます。🔒 データは外部に送信されません。"));
   root.append(world, empty, h("div", { class: "zoom-ctl" },
     h("button", { type: "button", "data-z": "in", title: "拡大", "aria-label": "拡大" }, "＋"),
     h("button", { type: "button", "data-z": "out", title: "縮小", "aria-label": "縮小" }, "－"),

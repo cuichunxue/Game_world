@@ -41,6 +41,7 @@ import { numValues, mean } from "./ml/stats.js";
 import { initBadges, badgesHTML, earned, BADGES } from "./badges.js";
 import { initChallenges, renderChallenges, done as chDone, CHALLENGES } from "./challenges.js";
 import { startTour } from "./tour.js";
+import { parseCSV } from "./csv.js";
 import { connectNew, readDropped, buildCSV, shareState, encodeState, decodeState, STARTERS } from "./assist.js";
 import { glossaryList } from "./glossary.js";
 
@@ -111,7 +112,44 @@ canvas.emptyEl.addEventListener("click", (e) => {
   if (act === "demo") loadDemo();
   if (act === "tour") startTour(true, 1);
   if (act === "csv") csvInput.click();
+  if (act === "paste") openPasteBox();
   if (act === "challenge") openChallenges();
+});
+
+/* ---------- 貼り付けで取り込む（Excel でコピーした範囲＝タブ区切り） ---------- */
+const looksTabular = (t) => { const lines = t.trim().split(/\r?\n/); return lines.length >= 2 && /\t|,/.test(lines[0]); };
+const pasteName = () => `貼り付け ${new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}`;
+function importText(text, at) {
+  if (!looksTabular(text)) { toast("表として読み取れませんでした。見出し行を含めて 2 行以上・2 列以上の範囲をコピーしてください。", { type: "error", ms: 4800 }); return false; }
+  const { file, table } = buildCSV({ text, encoding: "UTF-8", name: pasteName() }, at || canvas.freeSpot());
+  setTimeout(() => { canvas.fit(); openPanel(file); openPanel(table); }, 60);
+  const d = engine.get(file.id);
+  const n = Math.max(0, parseCSV(text).rows.length - 1);
+  if (d.status === "error") toast(d.message, { type: "error" });
+  else toast(`貼り付けた表（${n.toLocaleString()}行）を読み込みました。翌月のデータは File のパネルに貼り付け直すと、同じ分析で計算し直せます。`, { ms: 5200 });
+  return true;
+}
+/** 入口の「Excel から貼り付け」：貼り付け先の枠を出す */
+function openPasteBox() {
+  const ta = h("textarea", { class: "paste-box tall", rows: 8, "aria-label": "表を貼り付ける欄", placeholder: "Excel で表の範囲（見出し行も含めて）を選んでコピーし、ここで Ctrl+V（Mac は ⌘+V）" });
+  const go = h("button", { type: "button", class: "btn primary" }, "読み込む");
+  const body = h("div", { class: "pn-body paste-win" },
+    h("p", {}, "見出し行を含めて範囲をコピーし、下の枠に貼り付けると、すぐに読み込みます。Google スプレッドシートや Web ページの表、CSV のテキストも使えます。"),
+    ta, h("div", { class: "row-end" }, go),
+    h("p", { class: "pn-note" }, "🔒 貼り付けたデータはこのブラウザの中だけで処理し、外部には送信されません。"));
+  const w = floatWindow("📋 Excel から貼り付け", body, { width: 560, height: 400 });
+  const take = (text) => { if (importText(text)) w.close(); };
+  ta.addEventListener("paste", (e) => { const t = e.clipboardData?.getData("text/plain"); if (t) { e.preventDefault(); ta.value = t; take(t); } });
+  go.addEventListener("click", () => take(ta.value));
+  setTimeout(() => ta.focus(), 30);
+}
+// 画面のどこでも（入力欄の外で）Ctrl+V → 表なら読み込む
+document.addEventListener("paste", (e) => {
+  if (e.target.closest?.("input, select, textarea, [contenteditable]")) return;
+  const t = e.clipboardData?.getData("text/plain");
+  if (!t || !looksTabular(t)) return;
+  e.preventDefault();
+  importText(t);
 });
 
 /** CSV／JSON の取り込み（ドロップ・入口ボタン） */
@@ -374,7 +412,7 @@ if (location.hash.startsWith("#wf=")) {
     closeAllPanels(); engine.load(s); engine.markPristine();
     setTimeout(() => canvas.fit(), 60);
     const needFile = s.widgets.some((w) => w.type === "file");
-    toast(`共有されたワークフローを開きました。${needFile ? "File をダブルクリックして、CSV を選んでください。" : "ウィジェットをダブルクリックして中を見てみよう。"}`, { ms: 5000 });
+    toast(`共有されたワークフローを開きました。${needFile ? "File をダブルクリックして、CSV を選ぶか表を貼り付けてください。" : "ウィジェットをダブルクリックして中を見てみよう。"}`, { ms: 5000 });
   }).catch(() => toast("共有リンクが壊れているようです。", { type: "error" }))
     .finally(() => history.replaceState(null, "", location.pathname + location.search));
 } else if (saved?.widgets?.length) toast("前回の作業を復元しました。白紙から始めるときは「🗒️ 新規」を押します。", { ms: 3800 });

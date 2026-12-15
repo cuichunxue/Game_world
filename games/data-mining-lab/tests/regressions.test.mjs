@@ -80,3 +80,17 @@ test("V-08 回帰の指標：定義できない R² は NaN ではなく null", 
   assert.ok(Number.isFinite(m.rmse));
   assert.equal(regressionMetrics([], []).rmse, null);
 });
+
+// Excel からコピーした範囲（タブ区切り・セル内改行は引用符・表示形式のまま）を貼り付けて読めること
+test("Excel の貼り付け（タブ区切り）を読み込める", async () => {
+  const { parseCSV, toTable } = await import("../js/csv.js");
+  const text = '日付\t店舗\t売上\t前年比\t備考\r\n2026/1/5\t渋谷\t"1,234"\t5%\t"複数行の\r\nメモ"\r\n2026/1/6\t新宿\t▲300\t-2%\t\r\n2026/1/7\t渋谷\t2,000\t12%\t通常\r\n';
+  const { rows, delim } = parseCSV(text);
+  assert.equal(delim, "\t");
+  const t = toTable(rows, true);
+  assert.equal(t.rows.length, 3);
+  assert.deepEqual(t.rows.map((r) => r["売上"]), [1234, -300, 2000]);
+  assert.deepEqual(t.rows.map((r) => r["前年比"]), [5, -2, 12]);
+  assert.equal(t.rows[0]["備考"], "複数行の\r\nメモ");
+  assert.equal(t.rows[1]["備考"], null);
+});
