@@ -36,13 +36,11 @@ import { engine } from "./engine.js";
 import { createCanvas } from "./canvas.js";
 import { initPanels, openPanel, closeAllPanels, floatWindow } from "./panel.js";
 import { bus, store, setMode, invertSelection, clearSelection, clearFilter, saveGroup, removeGroup, select } from "./store.js";
-import { $, h, esc, fmt, toast, lsGet, lsSet, download, debounce, confetti, shapeSVG, pal } from "./util.js";
+import { $, h, esc, fmt, toast, lsGet, lsSet, download, debounce, shapeSVG, pal } from "./util.js";
 import { numValues, mean } from "./ml/stats.js";
-import { initBadges, badgesHTML, earned, BADGES } from "./badges.js";
-import { initChallenges, renderChallenges, done as chDone, CHALLENGES } from "./challenges.js";
 import { startTour } from "./tour.js";
 import { parseCSV } from "./csv.js";
-import { connectNew, readDropped, buildCSV, shareState, encodeState, decodeState, STARTERS } from "./assist.js";
+import { connectNew, readDropped, buildCSV, shareState, encodeState, decodeState } from "./assist.js";
 import { glossaryList } from "./glossary.js";
 
 const SAVE_KEY = "dml:workflow";
@@ -113,7 +111,6 @@ canvas.emptyEl.addEventListener("click", (e) => {
   if (act === "tour") startTour(true, 1);
   if (act === "csv") csvInput.click();
   if (act === "paste") openPasteBox();
-  if (act === "challenge") openChallenges();
 });
 
 /* ---------- 貼り付けで取り込む（Excel でコピーした範囲＝タブ区切り） ---------- */
@@ -338,48 +335,17 @@ function loadDemo() {
 }
 $("#demoBtn").addEventListener("click", () => { if (!engine.nodes.size || confirm("今のキャンバスをサンプルのワークフローに置き換えますか？（Ctrl+Z で戻せます）")) loadDemo(); });
 
-/* ---------- 学び：ガイド・チャレンジ・バッジ・用語 ---------- */
-initBadges();
-initChallenges();
-function syncCounts() {
-  $("#badgeCount").textContent = `${Object.keys(earned()).length}/${BADGES.length}`;
-  $("#chCount").textContent = `${Object.keys(chDone()).length}/${CHALLENGES.length}`;
-}
-bus.on("badge", syncCounts);
-bus.on("challenge:done", syncCounts);
-syncCounts();
+/* ---------- 学び：ガイド・用語 ---------- */
+// 以前のゲーム要素（バッジ・チャレンジ・最高記録）の保存データを片付ける
+for (const k of ["dml:badges", "dml:challenges", "dml:records"]) try { localStorage.removeItem(k); } catch {}
 $("#tourBtn").addEventListener("click", () => startTour(false));
-let chWin = null;
-function openChallenges() {
-  if (chWin?.win.isConnected) return chWin.win.focus();
-  const body = h("div", { class: "pn-body scroll" });
-  renderChallenges(body);
-  chWin = floatWindow("🚩 チャレンジ", body, { width: 600, height: 520 });
-  const off = bus.on("challenge:done", () => renderChallenges(body));
-  chWin.win.onclose = off;
-}
-$("#chBtn").addEventListener("click", openChallenges);
-// ガイドを終えたら、次の目標（チャレンジ）へ
-bus.on("tour:done", () => setTimeout(() => { openChallenges(); toast("ガイド完了！ 次はチャレンジで腕試ししてみよう 🚩", { type: "badge", ms: 4000 }); }, 900));
-// チャレンジの「やってみる」：必要な部品だけ置いた状態から
-bus.on("challenge:start", (c) => {
-  if (engine.nodes.size && !confirm(`「${c.title}」の準備をします。今のキャンバスは置き換わります（Ctrl+Z で戻せます）。`)) return;
-  closeAllPanels(); engine.clear(); engine.load(STARTERS[c.id]);
-  chWin?.win.querySelector(".pn-close")?.click();
-  setTimeout(() => canvas.fit(), 60);
-  toast(`🚩 ${c.title}：${c.hint}`, { ms: 9000 });
-});
-$("#badgeBtn").addEventListener("click", () => {
-  const body = h("div", { class: "pn-body scroll", html: badgesHTML() });
-  floatWindow("🏅 バッジ", body, { width: 560, height: 480 });
-});
+bus.on("tour:done", () => setTimeout(() => toast("ガイド完了です。自分のデータは「Excel から貼り付け」か CSV で読み込めます。", { ms: 4500 }), 900));
 $("#glossBtn").addEventListener("click", () => {
   const body = h("div", { class: "pn-body scroll", html: `<p class="pn-note">用語をクリックすると、図解つきの説明が出ます。パネルの中の「?」からも見られます。</p><ul class="gloss">${glossaryList()}</ul>
     <h4>キーボード操作</h4><ul class="keys"><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> 取り消し　<kbd>Ctrl</kbd>+<kbd>Y</kbd> やり直し</li><li><kbd>Tab</kbd> でウィジェットに移動、<kbd>Enter</kbd> で開く、<kbd>M</kbd> でメニュー（線をつなぐ・外す）、矢印キーで移動、<kbd>Delete</kbd> で削除</li><li><kbd>Esc</kbd> 選択の解除（もう一度で絞り込みの解除）</li><li>グラフ：<kbd>Shift</kbd>＋クリック＝追加、<kbd>Alt</kbd>＋クリック＝除外</li></ul>` });
   floatWindow("📖 用語ヘルプと操作", body, { width: 560, height: 520 });
 });
 bus.on("toast", ({ msg, type }) => toast(msg, { type }));
-bus.on("record", ({ model, dataName }) => { confetti(140); toast(`🏅 最高記録を更新！「${dataName}」で ${model} が新記録です`, { type: "badge", ms: 4200 }); });
 
 /* ---------- キーボード ---------- */
 document.addEventListener("keydown", (e) => {

@@ -144,7 +144,7 @@ games/<id>/       各ゲーム（index.html）
 - **機械学習**：kNN／ロジスティック回帰／決定木／ランダムフォレスト（OOB・重要度）／ナイーブベイズ／線形回帰／k-Means。交差検証・ホールドアウト、正解率・適合率・再現率・F1・AUC・log loss・RMSE・MAE・R²・MAPE、ROC 曲線としきい値調整、置換重要度
 - **異常検知（MT法）**：単位空間（正常データ）からのマハラノビス距離 MD²、カイ二乗分布による自動しきい値、項目ごとの寄与（なぜ異常か）、2水準直交表＋SN比（望大特性）による項目選択。製造ラインのサンプルデータ付き
 - 計算は Web Worker で実行（1 万行のランダムフォレスト学習が 1 秒未満）
-- ガイドツアー・チャレンジ・バッジ・用語集、利用者別の導線（[JOURNEY.md](games/data-mining-lab/JOURNEY.md)）
+- Excel からの貼り付け入力、ガイドツアー・用語集、利用者別の導線（[JOURNEY.md](games/data-mining-lab/JOURNEY.md)）
 - データはブラウザの外に送信しません（保存は localStorage と JSON ファイル）
 - テスト：`node --test games/data-mining-lab/tests/*.test.mjs`（単体・再発防止・ファジング）と、NumPy / SciPy / scikit-learn / pandas との照合（`tests/crosscheck/`）。どちらも GitHub Actions で自動実行。結果は [第三者検証レポート](games/data-mining-lab/VERIFICATION.md)
 

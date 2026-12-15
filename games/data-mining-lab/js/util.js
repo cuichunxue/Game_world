@@ -198,22 +198,3 @@ export function download(name, text, type = "application/json") {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
-/** 紙吹雪の演出（ED-05） */
-export function confetti(n = 80) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const cv = h("canvas", { class: "confetti" });
-  document.body.append(cv);
-  const W = (cv.width = innerWidth), H = (cv.height = innerHeight), ctx = cv.getContext("2d");
-  const r = Math.random;
-  const ps = Array.from({ length: n }, () => ({ x: W / 2 + (r() - 0.5) * 200, y: H * 0.35, vx: (r() - 0.5) * 14, vy: -r() * 14 - 4, s: 5 + r() * 6, c: palHex((r() * MAX_SERIES) | 0), a: r() * 6 }));
-  let f = 0;
-  (function tick() {
-    ctx.clearRect(0, 0, W, H);
-    for (const p of ps) {
-      p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.a += 0.2;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore();
-    }
-    if (++f < 110) requestAnimationFrame(tick); else cv.remove();
-  })();
-}

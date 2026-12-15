@@ -285,7 +285,7 @@ function serialize() {
 }
 function load(state, { resetHistory = false } = {}) {
   store.edits = state.edits && typeof state.edits === "object" ? state.edits : {};
-  engine.loading = true; // 読み込み中の追加は「自分で置いた」扱いにしない（バッジなど）
+  engine.loading = true; // 読み込み中の追加は「自分で置いた」扱いにしない
   try { applyState(state); } finally { engine.loading = false; }
   for (const n of nodes.values()) if (n.def.source) invalidate(n.id);
   if (resetHistory) { hist.stack = []; hist.index = -1; hist.lastKey = ""; }

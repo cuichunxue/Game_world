@@ -2,7 +2,6 @@
 //  ・次のおすすめ：各パネルから「次につなぐウィジェット」を1クリックで追加・接続・表示（初心者の「次に何をつなぐ？」を解消）
 //  ・CSV 取り込み：キャンバスへのドロップ／入口ボタンから File＋Data Table を自動で組む（文字コード自動判定）
 //  ・リンク共有：ワークフローを URL に入れて共有（講師→受講者）。CSV の中身や編集値は含めない（プライバシー）
-//  ・チャレンジのスターター：必要なウィジェットだけ置いた状態から始められる
 import { engine } from "./engine.js";
 import { decodeCSV } from "./csv.js";
 
@@ -125,18 +124,3 @@ export async function decodeState(code) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-/* ---------- チャレンジのスターター（必要な部品だけ置く。つなぐのは自分で） ---------- */
-const W = (id, type, x, y, params = {}) => ({ id, type, x, y, params });
-const L = (from, fromPort, to, toPort) => ({ from, fromPort, to, toPort });
-export const STARTERS = {
-  iris: { widgets: [W("n1", "sample", 40, 160, { dataset: "iris" }), W("n2", "knn", 260, 60), W("n3", "testscore", 480, 160)], links: [] },
-  titanic: { widgets: [W("n1", "sample", 40, 120, { dataset: "titanic" }), W("n2", "tree", 280, 120)], links: [] },
-  rent: { widgets: [W("n1", "sample", 40, 160, { dataset: "rent" }), W("n2", "linreg", 260, 60), W("n3", "testscore", 480, 160)], links: [] },
-  cluster: { widgets: [W("n1", "sample", 40, 120, { dataset: "iris" }), W("n2", "kmeans", 280, 120, { k: 3 })], links: [] },
-  miss: {
-    widgets: [W("n1", "sample", 40, 160, { dataset: "iris" }), W("n2", "knn", 240, 60), W("n3", "testscore", 440, 160), W("n4", "table", 240, 280), W("n5", "confusion", 640, 160)],
-    links: [L("n1", "Data", "n2", "Data"), L("n1", "Data", "n3", "Data"), L("n2", "Model", "n3", "Model"), L("n1", "Data", "n4", "Data")],
-  },
-  whatif: { widgets: [W("n1", "sample", 40, 160, { dataset: "iris" }), W("n2", "tree", 260, 60), W("n3", "whatif", 480, 160)], links: [L("n1", "Data", "n2", "Data")] },
-  big: { widgets: [W("n1", "sample", 40, 120, { dataset: "big" }), W("n2", "scatter", 280, 120)], links: [] },
-};

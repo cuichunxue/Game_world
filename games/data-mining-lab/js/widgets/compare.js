@@ -1,15 +1,12 @@
-// widgets/compare.js — モデル比較：複数モデルの成績をランキングで表示（ED-05 最高記録を更新すると演出）
+// widgets/compare.js — モデル比較：複数モデルの成績をランキングで表示
 import { register, UserError } from "../registry.js";
-import { esc, fmt, pct, lsGet, lsSet } from "../util.js";
-import { bus } from "../store.js";
+import { esc, fmt, pct } from "../util.js";
 import { emptyView } from "./_shared.js";
 import { layout, seg, note } from "../ui.js";
 
-const KEY = "dml:records";
-
 register({
-  type: "compare", name: "モデル比較", category: "eval", icon: "🏆",
-  desc: "つないだ評価結果のモデルを、成績順のランキングで比べます。最高記録を更新するとお祝い！",
+  type: "compare", name: "モデル比較", category: "eval", icon: "⚖️",
+  desc: "つないだ評価結果のモデルを、成績順のランキングで比べます。",
   inputs: [{ name: "Predictions", type: "Predictions", multi: true }],
   params: { metric: "auto" },
   panelSize: [600, 440],
@@ -21,18 +18,7 @@ register({
     const lower = metric === "rmse";
     const ranked = all.filter((m) => m.task === task).sort((a, b) => (lower ? a.metrics[metric] - b.metrics[metric] : b.metrics[metric] - a.metrics[metric]));
     const best = ranked[0];
-    // ED-05 最高記録（データと目的変数ごと）
-    const recs = lsGet(KEY, {});
-    const rk = `${best.dataName}|${best.target}|${metric}`;
-    const old = recs[rk];
-    const v = best.metrics[metric];
-    const improved = old == null || (lower ? v < old.v - 1e-9 : v > old.v + 1e-9);
-    if (improved) {
-      recs[rk] = { v, model: best.name, at: Date.now() };
-      lsSet(KEY, recs);
-      if (old != null) bus.emit("record", { model: best.name, metric, v, old: old.v, dataName: best.dataName });
-    }
-    node.state.rank = { ranked, metric, lower, record: recs[rk], old, improved: improved && old != null };
+    node.state.rank = { ranked, metric, lower };
     node.state.badge = `1位 ${best.name}`;
     return {};
   },
@@ -49,8 +35,7 @@ register({
       if (!st || api.node.status !== "done") return emptyView(view, api.node.message || "Test & Score をつなぐとランキングが出ます。");
       const vals = st.ranked.map((m) => m.metrics[st.metric]);
       const max = Math.max(...vals.map(Math.abs), 1e-9);
-      view.innerHTML = `<ol class="rank">${st.ranked.map((m, i) => `<li class="r${i + 1}"><span class="medal">${["🥇", "🥈", "🥉"][i] || i + 1 + "位"}</span><span class="nm">${esc(m.name)}</span><span class="rb"><i style="width:${st.lower ? (Math.min(...vals) / (m.metrics[st.metric] || 1e-9)) * 100 : (Math.abs(m.metrics[st.metric]) / max) * 100}%"></i></span><b>${fmtM(st.metric, m.metrics[st.metric])}</b></li>`).join("")}</ol>
-        <p class="record">🏅 最高記録：<b>${fmtM(st.metric, st.record.v)}</b>（${esc(st.record.model)}）${st.improved ? `<span class="new">NEW RECORD!</span>` : ""}${st.old ? `<small>前回の記録 ${fmtM(st.metric, st.old.v)}</small>` : ""}</p>`;
+      view.innerHTML = `<ol class="rank">${st.ranked.map((m, i) => `<li class="r${i + 1}"><span class="medal">${i + 1}位</span><span class="nm">${esc(m.name)}</span><span class="rb"><i style="width:${st.lower ? (Math.min(...vals) / (m.metrics[st.metric] || 1e-9)) * 100 : (Math.abs(m.metrics[st.metric]) / max) * 100}%"></i></span><b>${fmtM(st.metric, m.metrics[st.metric])}</b></li>`).join("")}</ol>`;
     };
     return { update: draw };
   },
