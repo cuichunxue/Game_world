@@ -52,7 +52,9 @@ export function seg({ label: text, options, value, help, onChange }) {
     input.addEventListener("change", () => input.checked && onChange?.(o.value));
     box.append(input, h("label", { for: id }, o.label));
   }
-  return h("div", { class: "field" }, h("span", { class: "f-label" }, text, help ? helpBtn(help) : null), box);
+  const wrap = h("div", { class: "field" }, h("span", { class: "f-label" }, text, help ? helpBtn(help) : null), box);
+  wrap.set = (v) => { for (const i of box.querySelectorAll("input")) i.checked = i.value === String(v); };
+  return wrap;
 }
 
 export const note = (html, cls = "") => h("p", { class: "pn-note " + cls, html });

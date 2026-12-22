@@ -1,22 +1,12 @@
 // insight.js — 「気づき」の中身：当てたい列と他の列の差・相関・欠損・外れ値を調べて文章にする（画面に依存しない）
 // 差は「偶然では説明しにくい」ものだけを採り上げる（調べた列の数だけ基準を厳しくする＝ボンフェローニ補正）
 import { esc, fmt, pct } from "./util.js";
-import { columnOf, pearsonOf, mean, boxStats, isNum } from "./ml/stats.js";
+import { columnOf, pearsonOf, boxStats, isNum } from "./ml/stats.js";
 import { chi2Rates, welch, anova, summary } from "./ml/signif.js";
+import { focusClass, ratioOf, byRatio, byTime } from "./measure.js";
+export { focusClass };
 
 const ALPHA = 0.01;
-/** 当てたい列の値のうち、注目すべき（減らしたい・見つけたい）方を表す言葉 */
-const FOCUS_WORDS = ["NG", "ng", "異常", "不良", "不良品", "不合格", "故障", "エラー", "解約", "離脱", "遅延", "失敗", "クレーム", "はい", "あり", "有", "Yes", "yes", "TRUE", "True", "true", "1"];
-
-/** 注目する値：NG・異常などの言葉 → なければ 2 値のときだけ少ない方 */
-export function focusClass(rows, target) {
-  const cnt = new Map();
-  for (const r of rows) if (r[target] != null) cnt.set(r[target], (cnt.get(r[target]) || 0) + 1);
-  const w = FOCUS_WORDS.find((x) => cnt.has(x));
-  if (w != null) return w;
-  return cnt.size === 2 ? [...cnt].sort((a, b) => a[1] - b[1])[0][0] : null;
-}
-
 const groupCols = (d) => d.columns.filter((c) => c.type === "cat" && c.name !== d.target && !c.ignore && !c.date);
 
 function byCategory(d, focus) {
@@ -39,7 +29,7 @@ function byCategory(d, focus) {
     if (gap < 0.05 && rate(hi) < rate(lo) * 2) continue; // 件数が多いだけで意味の小さい差は出さない
     out.push({ kind: "rate", col: c.name, focus, groups: gs, p: t.p, short: `${c.name}：${hi.v} の割合が ${pct(rate(hi))} と最も高い（全体 ${pct(all)}）`, icon: "🎯", score: 5 + gap,
       text: `<b>${esc(c.name)}</b> によって「${esc(d.target)}＝${esc(focus)}」の割合が違います。最も高いのは <b>${esc(hi.v)}：${pct(rate(hi))}</b>（${hi.n.toLocaleString()}件中 ${hi.k.toLocaleString()}件）、最も低いのは ${esc(lo.v)}：${pct(rate(lo))}（${lo.n.toLocaleString()}件中 ${lo.k.toLocaleString()}件）。偶然では説明しにくい差です。`,
-      act: { label: "グラフで見る", type: "distributions", params: { col: c.name, byTarget: true } } });
+      act: { label: "グラフで見る", type: "barchart", params: { x: c.name, fn: "share", group: "", kind: "bar", sort: "desc", stack: false, showValues: true } } });
   }
   return out;
 }
@@ -90,6 +80,7 @@ export function analyze(d) {
   const tcol = d.columns.find((c) => c.name === d.target);
   const V = new Map(nums.map((c) => [c, columnOf(d.rows, c)])); // 列ごとに 1 回だけ取り出す（行数・列数が多いときのため）
   const vals = (f) => V.get(f).filter((v) => v === v), pearson = (_, a, b) => pearsonOf(V.get(a), V.get(b));
+  const ratio = ratioOf(d);
   if (tcol?.type === "cat") {
     const focus = focusClass(d.rows, d.target);
     if (focus != null) {
@@ -98,13 +89,17 @@ export function analyze(d) {
     } else { // 3 クラス以上：クラス間の差が大きい数値の列を 1 つ
       let best = null;
       for (const f of feats) {
-        const all = vals(f), m = mean(all);
-        let tot = 0, between = 0;
-        for (const v of all) tot += (v - m) ** 2;
-        for (const c of tcol.values) {
-          const g = d.rows.filter((r) => r[d.target] === c && isNum(r[f])).map((r) => r[f]);
-          if (g.length) between += g.length * (mean(g) - m) ** 2;
+        const by = new Map(), al = summary();
+        for (const r of d.rows) {
+          if (!isNum(r[f])) continue;
+          al.add(r[f]);
+          if (r[d.target] == null) continue;
+          if (!by.has(r[d.target])) by.set(r[d.target], summary());
+          by.get(r[d.target]).add(r[f]);
         }
+        const A = al.get(), tot = A.var * (A.n - 1);
+        let between = 0;
+        for (const x of by.values()) { const g = x.get(); between += g.n * (g.mean - A.mean) ** 2; }
         const eta = tot ? between / tot : 0;
         if (!best || eta > best.eta) best = { f, eta };
       }
@@ -112,10 +107,15 @@ export function analyze(d) {
       else out.push({ icon: "🔎", score: 4, text: `「${esc(d.target)}」をはっきり見分けられる数値の列は、1 列ずつ見た範囲では見つかりませんでした。` });
     }
   } else if (tcol?.type === "num") {
-    out.push(...byGroupMean(d).sort((a, b) => b.score - a.score).slice(0, 3));
-    const best = feats.map((f) => ({ f, r: pearson(d.rows, f, d.target) })).filter((x) => isNum(x.r)).sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0];
-    if (best && Math.abs(best.r) > 0.3) out.push({ icon: "🎯", score: 3 + Math.abs(best.r), text: `「${esc(d.target)}」と最も関係が強いのは <b>${esc(best.f)}</b> です（r = ${best.r.toFixed(2)}）。`, act: { label: "散布図で見る", type: "scatter", params: { x: best.f, y: d.target } } });
+    out.push(...(ratio ? byRatio(d, ratio) : byGroupMean(d)).sort((a, b) => b.score - a.score).slice(0, 3));
+    // 率で比べるときは、個数ではなく率との関係を見る（生産数が多い日は不良数も多い、という当たり前の関係を出さない）
+    const y = ratio && Float64Array.from(d.rows, (r) => { const n = ratio.n(r); return n > 0 ? ratio.k(r) / n : NaN; });
+    const best = feats.filter((f) => !ratio?.dens.includes(f)).map((f) => ({ f, r: y ? pearsonOf(V.get(f), y) : pearson(d.rows, f, d.target) })).filter((x) => isNum(x.r)).sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0];
+    if (best && Math.abs(best.r) > 0.3 && ratio) out.push({ icon: "🎯", score: 3 + Math.abs(best.r), text: `${esc(ratio.name)}と最も関係が強いのは <b>${esc(best.f)}</b> です（r = ${best.r.toFixed(2)}）。` });
+    else if (best && Math.abs(best.r) > 0.3) out.push({ icon: "🎯", score: 3 + Math.abs(best.r), text: `「${esc(d.target)}」と最も関係が強いのは <b>${esc(best.f)}</b> です（r = ${best.r.toFixed(2)}）。`, act: { label: "散布図で見る", type: "scatter", params: { x: best.f, y: d.target } } });
   }
+  else if (!tcol && ratio) out.push(...byRatio(d, ratio).sort((a, b) => b.score - a.score).slice(0, 3));
+  out.push(...byTime(d));
   // 強い相関
   const pairs = [];
   for (let i = 0; i < feats.length; i++) for (let j = i + 1; j < feats.length; j++) { const r = pearson(d.rows, feats[i], feats[j]); if (isNum(r) && Math.abs(r) >= 0.7) pairs.push({ a: feats[i], b: feats[j], r }); }

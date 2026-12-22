@@ -4,7 +4,7 @@ import { flagAsNum } from "../csv.js";
 import { register } from "../registry.js";
 import { h, esc, rafThrottle } from "../util.js";
 import { AGGS } from "../agg.js";
-import { barData } from "../charts/bardata.js";
+import { barData, autoBar, barLabel } from "../charts/bardata.js";
 import { renderBar } from "../charts/bar.js";
 import { viewRows, store, bus } from "../store.js";
 import { selectionOut, emptyView, colOpts, SELECT_HINT } from "./_shared.js";
@@ -18,7 +18,7 @@ register({
   desc: "カテゴリや年月ごとに件数・合計・平均を集計してグラフにします。棒をクリックすると、その行が他のビューで光ります。",
   inputs: [{ name: "Data", type: "Data" }],
   outputs: [{ name: "Selection", type: "Selection" }],
-  params: { x: "", fn: "count", y: "", group: "", kind: "bar", stack: false, sort: "label", top: 20, showValues: false },
+  params: { x: "", fn: "", y: "", group: "", kind: "", stack: false, sort: "label", top: 20, showValues: false },
   panelSize: [820, 520],
   run(inp, _, node) { return { Selection: selectionOut(node, inp.Data) }; },
   renderPanel(el, api) {
@@ -30,22 +30,20 @@ register({
     const ffn = select({ label: "集計方法", value: P().fn, options: FNS.map((k) => ({ value: k, label: AGGS[k].ja })), onChange: (v) => api.set({ fn: v }) });
     const fy = select({ label: "集計する値", options: [], value: "", onChange: (v) => api.set({ y: v }) });
     const fg = select({ label: "色分け（系列）", options: [], value: "", onChange: (v) => api.set({ group: v }) });
-    controls.append(fx, ffn, fy, fg,
-      seg({ label: "グラフの種類", value: P().kind, options: [{ value: "bar", label: "棒" }, { value: "hbar", label: "横棒" }, { value: "line", label: "折れ線" }, { value: "area", label: "面" }], onChange: (v) => api.set({ kind: v }) }),
+    const fkind = seg({ label: "グラフの種類", value: P().kind, options: [{ value: "bar", label: "棒" }, { value: "hbar", label: "横棒" }, { value: "line", label: "折れ線" }, { value: "area", label: "面" }], onChange: (v) => api.set({ kind: v }) });
+    controls.append(fx, ffn, fy, fg, fkind,
       seg({ label: "並べ方", value: P().sort, options: [{ value: "label", label: "項目順" }, { value: "desc", label: "大きい順" }, { value: "asc", label: "小さい順" }], onChange: (v) => api.set({ sort: v }) }),
       toggle({ label: "積み上げ", value: P().stack, onChange: (v) => api.set({ stack: v }) }),
       toggle({ label: "値を表示", value: P().showValues, onChange: (v) => api.set({ showValues: v }) }),
       slider({ label: "表示する項目の数（残りは「その他」。日付順は全期間）", min: 3, max: 60, value: P().top, onInput: (v) => api.set({ top: v }, "debounce") }));
     let last = null;
     const resolve = (d) => {
-      const p = { ...P() };
+      const p = autoBar(d, P());
       const names = d.columns.map((c) => c.name), nums = d.columns.filter((c) => c.type === "num").map((c) => c.name);
-      if (!names.includes(p.x)) p.x = d.columns.find((c) => c.date)?.name || d.columns.find((c) => c.type === "cat" && !c.ignore)?.name || names[0];
-      if (p.fn !== "count" && !nums.includes(p.y)) p.y = nums.find((n) => n !== p.x) || "";
-      if (p.fn !== "count" && !p.y) p.fn = "count";
-      if (p.group && !names.includes(p.group)) p.group = "";
+      ffn.set([...FNS.map((k) => ({ value: k, label: AGGS[k].ja })), ...(p.share ? [{ value: "share", label: p.share.how ? `${p.share.name}（${p.share.how}）` : p.share.name }] : [])], p.fn);
+      fkind.set(p.kind);
       fx.set(colOpts(names), p.x);
-      fy.set(colOpts(nums, "—"), p.y); fy.input.disabled = p.fn === "count";
+      fy.set(colOpts(nums, "—"), p.fn === "count" || p.fn === "share" ? "" : p.y); fy.input.disabled = p.fn === "count" || p.fn === "share";
       fg.set(colOpts(names.filter((n) => n !== p.x && (d.columns.find((c) => c.name === n).type === "cat")), "なし"), p.group);
       return p;
     };
@@ -59,8 +57,8 @@ register({
       if (!bd || !bd.cats.length) { last = null; return emptyView(box, "表示できる値がありません。"); }
       last = { bd, p };
       renderBar(box, {
-        ...bd, kind: p.kind, stack: p.stack, showValues: p.showValues, title: `${p.x}ごとの${bd.series[0].name}`,
-        yLabel: p.fn === "count" ? "件数" : `${p.y}の${AGGS[p.fn].ja}`,
+        ...bd, kind: p.kind, stack: p.stack, showValues: p.showValues, title: `${p.x}ごとの${barLabel(p).replace("（%）", "")}`,
+        yLabel: barLabel(p),
         onBar(i, k, e) {
           const ids = (k == null ? bd.series.flatMap((s) => s.values[i].ids) : bd.series[k].values[i].ids);
           api.selectRows(ids, e, d);
@@ -80,7 +78,7 @@ register({
       canExport: () => !!last,
       exportCSV() {
         const { bd, p } = last;
-        saveCSV(`${p.x}ごとの集計`, [p.x, ...bd.series.map((s) => s.name)], bd.cats.map((c, i) => [c, ...bd.series.map((s) => s.values[i].v)]));
+        saveCSV(`${p.x}ごとの集計`, [p.x, ...bd.series.map((s) => s.name + (bd.unit ? `（${bd.unit}）` : ""))], bd.cats.map((c, i) => [c, ...bd.series.map((s) => s.values[i].v)]));
       },
       destroy: () => ro.disconnect(),
     };

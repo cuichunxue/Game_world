@@ -4,6 +4,9 @@ import { store, bus } from "./store.js";
 import { h, esc, fmt, pct, download, isDark } from "./util.js";
 import { AGGS } from "./agg.js";
 import { baseline } from "./ml/common.js";
+import { barData, autoBar, barLabel } from "./charts/bardata.js";
+import { renderBar } from "./charts/bar.js";
+import { flagAsNum } from "./csv.js";
 import { renderBoxPlot } from "./charts/boxplot.js";
 import { imageDataURL, legendHTML } from "./export.js";
 import { openCharts } from "./panel.js";
@@ -62,13 +65,16 @@ async function collectEvidence(d, ev) {
     else {
       const box = h("div", { class: "rp-stage" });
       document.body.append(box);
+      const trend = x.kind === "change";
+      if (trend) box.classList.add("barbox");
       const [col, group] = x.kind === "mean" ? [x.col, d.target] : [d.target, x.col];
       const keep = [store.filter, store.selected, store.hover]; // 根拠は、絞り込みや選択に左右されない全体の図にする
       store.filter = null; store.selected = new Set(); store.hover = null;
-      try { renderBoxPlot(box, { rows: d.rows, col, group, groupValues: d.columns.find((c) => c.name === group)?.values?.slice(0, 12), onBox() {} }); } finally { [store.filter, store.selected, store.hover] = keep; }
+      try { if (trend) { const v = flagAsNum(d), p = autoBar(v, { ...x.act.params, top: 20 }); renderBar(box, { ...barData(v, p, null), kind: "line", yLabel: barLabel(p) }); } else renderBoxPlot(box, { rows: d.rows, col, group, groupValues: d.columns.find((c) => c.name === group)?.values?.slice(0, 12), onBox() {} }); } finally { [store.filter, store.selected, store.hover] = keep; }
       await frame();
-      const img = await imageDataURL(box);
+      const img = await imageDataURL(box), lg = trend ? legendHTML(box) : "";
       box.remove();
+      if (trend) { e.html = `<img alt="${esc(x.short)}" src="${img.url}" width="${img.w}">${lg}`; out.push(e); continue; }
       e.html = `<img alt="${esc(`${group}ごとの${col}の箱ひげ図`)}" src="${img.url}" width="${img.w}"><p class="cap">${esc(col)}。箱＝真ん中の半分のデータ、太線＝中央値、◇＝平均、○＝外れ値</p>`;
     }
     out.push(e);

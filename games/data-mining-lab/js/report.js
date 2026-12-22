@@ -2,12 +2,14 @@
 // 元データの行は含めない（集計した数字とグラフだけ）。すべての文字は esc を通す
 import { esc, fmt, pct } from "./util.js";
 import { analyze, focusClass } from "./insight.js";
+import { ratioOf } from "./measure.js";
 
 /** 気づきの結果 → レポートの材料（題名・結論の下書き・根拠・データの注意） */
 export function buildReport(d, src = {}) {
   const list = analyze(d), ev = list.filter((x) => x.kind).slice(0, 3);
   const tcol = d.columns.find((c) => c.name === d.target), focus = tcol?.type === "cat" ? focusClass(d.rows, d.target) : null;
-  const subject = !d.target ? "" : focus != null ? `${d.target}＝${focus}` : d.target;
+  const ratio = ratioOf(d);
+  const subject = ratio ? ratio.name : !d.target ? "" : focus != null ? `${d.target}＝${focus}` : d.target;
   const meta = [["対象データ", `${src.fileName || d.name || "データ"}（${d.rows.length.toLocaleString()}行 × ${d.columns.length}列）`]];
   if (src.total && src.total !== d.rows.length) meta[0][1] += `　※元の ${src.total.toLocaleString()}行から絞り込み・加工したもの`;
   const date = d.columns.find((c) => c.date && c.values?.length);
@@ -16,8 +18,14 @@ export function buildReport(d, src = {}) {
     const known = d.rows.filter((r) => r[d.target] != null), k = known.filter((r) => r[d.target] === focus).length;
     meta.push([subject, `${k.toLocaleString()}件（全体の ${pct(k / known.length)}）`]);
   }
+  if (ratio) {
+    let n = 0, k = 0;
+    for (const r of d.rows) { const m = ratio.n(r); if (m > 0) { n += m; k += ratio.k(r); } }
+    if (n) meta.push([ratio.name, `${pct(k / n)}（${ratio.how}＝${k.toLocaleString()}÷${n.toLocaleString()}）`]);
+  }
   let conclusion;
-  if (ev.length) conclusion = `「${subject}」と関係が見られたのは、次の ${ev.length}点です。\n${ev.map((x) => `・${x.short}`).join("\n")}`;
+  if (ev.length && !subject) conclusion = ev.map((x) => `・${x.short}`).join("\n");
+  else if (ev.length) conclusion = `「${subject}」について分かったことは、次の ${ev.length}点です。\n${ev.map((x) => `・${x.short}`).join("\n")}`;
   else if (d.target) conclusion = `「${subject}」とはっきり関係する列は、1列ずつ見た範囲では見つかりませんでした。`;
   else conclusion = "";
   const notes = [];
@@ -31,7 +39,7 @@ export function buildReport(d, src = {}) {
 /** 割合の差を示す表つき横棒 */
 export function rateTable(x) {
   const g = [...x.groups].sort((a, b) => b.k / b.n - a.k / a.n), show = g.slice(0, 10), max = Math.max(...g.map((r) => r.k / r.n), 1e-9);
-  return `<table class="rate"><thead><tr><th>${esc(x.col)}</th><th class="n">件数</th><th class="n">${esc(x.focus)}</th><th class="n">割合</th><th class="b"></th></tr></thead><tbody>${show.map((r) => `<tr><td>${esc(r.v)}</td><td class="n">${r.n.toLocaleString()}</td><td class="n">${r.k.toLocaleString()}</td><td class="n"><b>${pct(r.k / r.n)}</b></td><td class="b"><i style="width:${((r.k / r.n / max) * 100).toFixed(1)}%"></i></td></tr>`).join("")}</tbody></table>${g.length > show.length ? `<p class="cap">割合の高い 10件を表示（全 ${g.length}件）</p>` : ""}`;
+  return `<table class="rate"><thead><tr><th>${esc(x.col)}</th>${(x.heads || ["件数", x.focus, "割合"]).map((c) => `<th class="n">${esc(c)}</th>`).join("")}<th class="b"></th></tr></thead><tbody>${show.map((r) => `<tr><td>${esc(r.v)}</td><td class="n">${r.n.toLocaleString()}</td><td class="n">${r.k.toLocaleString()}</td><td class="n"><b>${pct(r.k / r.n)}</b></td><td class="b"><i style="width:${((r.k / r.n / max) * 100).toFixed(1)}%"></i></td></tr>`).join("")}</tbody></table>${g.length > show.length ? `<p class="cap">割合の高い 10件を表示（全 ${g.length}件）</p>` : ""}`;
 }
 /** 見出しと行の配列 → 表 */
 export function plainTable(head, rows, max = 20) {
@@ -67,6 +75,6 @@ export function reportHTML(r) {
 <div id="r-next-box"${r.next ? "" : " hidden"}><h2>次にすること</h2><p id="r-next" style="margin:0">${lines(r.next)}</p></div>
 ${group("ev", "根拠", r.evidence)}${group("ex", "参考", r.extra)}
 ${r.notes.length ? `<h2>データについて</h2><ul>${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
-<p class="foot">${r.evidence.length ? "「関係が見られた」は、偶然では説明しにくい差（有意水準 1%、調べた列の数で補正）があることを指します。" : ""}関係があっても、それが原因とは限りません。データ発見ラボで作成。</p>
+<p class="foot">${r.evidence.length ? "「分かったこと」には、偶然では説明しにくい差や変化（有意水準 1%、調べた数で補正）だけを載せています。" : ""}関係があっても、それが原因とは限りません。データ発見ラボで作成。</p>
 </main></body></html>`;
 }

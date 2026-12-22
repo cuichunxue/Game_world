@@ -21,7 +21,7 @@ export const SUGGEST = {
   selectrows: DATA_NEXT, formula: DATA_NEXT,
   groupby: [{ type: "barchart", why: "集計をグラフにする" }, { type: "table", why: "表で見る" }],
   barchart: VIZ_NEXT,
-  table: [{ type: "scatter", why: "グラフにする" }, { type: "distributions", why: "分布を見る" }, { type: "boxplot", why: "グループで比べる" }],
+  table: [{ type: "barchart", why: "推移・合計をグラフにする" }, { type: "scatter", why: "2つの列の関係を見る" }, { type: "boxplot", why: "グループで比べる" }],
   scatter: VIZ_NEXT, distributions: VIZ_NEXT, boxplot: VIZ_NEXT,
   mt: [{ type: "table", why: "異常度（MD）付きの表を見る" }, { type: "boxplot", why: "正常と異常で比べる" }, { type: "groupby", why: "判定ごとに集計する" }],
   kmeans: [{ type: "scatter", why: "クラスタを色分けで見る" }, { type: "table", why: "表で見る" }],

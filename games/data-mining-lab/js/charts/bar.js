@@ -7,8 +7,7 @@ import { niceTicks } from "../ml/stats.js";
 import { showTip, showTipAt, hideTip } from "./tip.js";
 
 const BAR_MAX = 24, GAP = 2, R = 4;
-const tick = (v) => (Math.abs(v) >= 1e6 ? fmt(v / 1e6) + "M" : Math.abs(v) >= 1e4 ? fmt(v / 1e3) + "K" : fmt(v));
-const num = (v) => fmt(v);
+const tickOf = (v) => (Math.abs(v) >= 1e6 ? fmt(v / 1e6) + "M" : Math.abs(v) >= 1e4 ? fmt(v / 1e3) + "K" : fmt(v));
 
 /** 値の端（end）だけ角丸の棒。end: "top" | "bottom" | "left" | "right" */
 function barPath(x, y, w, h, end, round) {
@@ -41,7 +40,8 @@ const legendKey = (kind, k, shape) => (kind === "line"
  * @param o.onBar  (catIndex, seriesIndex|null, event) => void
  */
 export function renderBar(el, o) {
-  const { cats, series, kind, stack, showValues } = o;
+  const { cats, series, kind, stack, showValues, unit = "" } = o;
+  const tick = (v) => tickOf(v) + unit, num = (v) => (unit === "%" ? v.toFixed(1) : fmt(v)) + unit, lab1 = unit === "%" ? num : tick;
   const multi = series.length > 1;
   const W = Math.max(280, el.clientWidth || 520), H = Math.max(200, (el.clientHeight || 320) - (multi ? 30 : 4));
   const horiz = kind === "hbar", isLine = kind === "line" || kind === "area";
@@ -107,14 +107,14 @@ export function renderBar(el, o) {
         if (!p) return;
         const x = s.values[p[2]], sel = x.sel > 0;
         if (!showMk && !sel) return;
-        parts.push(`<g class="bar-hit" data-i="${p[2]}" data-k="${k}" tabindex="0" role="button" aria-label="${esc(cats[p[2]])} ${esc(s.name)}：${fmt(x.v)}">${marker(SHAPES[k % SHAPES.length], p[0], p[1], sel ? 5.5 : 4, color)}${sel ? `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="none" stroke="var(--ink)" stroke-width="1.5"/>` : ""}</g>`);
+        parts.push(`<g class="bar-hit" data-i="${p[2]}" data-k="${k}" tabindex="0" role="button" aria-label="${esc(cats[p[2]])} ${esc(s.name)}：${num(x.v)}">${marker(SHAPES[k % SHAPES.length], p[0], p[1], sel ? 5.5 : 4, color)}${sel ? `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="none" stroke="var(--ink)" stroke-width="1.5"/>` : ""}</g>`);
       });
       // 値の表示は控えめに：最後の点と最大の点だけ
       if (showValues) {
         const valid = pts.filter(Boolean);
         if (valid.length) {
           const last = valid.at(-1), top = valid.reduce((a, b) => (s.values[b[2]].v > s.values[a[2]].v ? b : a));
-          for (const p of new Set([top, last])) labels.push(`<text class="val" x="${p[0]}" y="${p[1] - 10}" text-anchor="middle">${tick(s.values[p[2]].v)}</text>`);
+          for (const p of new Set([top, last])) labels.push(`<text class="val" x="${p[0]}" y="${p[1] - 10}" text-anchor="middle">${lab1(s.values[p[2]].v)}</text>`);
         }
       }
     });
@@ -167,11 +167,11 @@ export function renderBar(el, o) {
           else { sr.h = rect.h * frac; if (positive) sr.y = rect.y + rect.h - sr.h; }
           selPart = `<path class="bar bar-on" d="${barPath(sr.x, sr.y, sr.w, sr.h, e, round && frac > 0.999)}" fill="${color}"/>`;
         }
-        parts.push(`<g class="bar-hit" data-i="${i}" data-k="${k}" tabindex="0" role="button" aria-label="${esc(cats[i])}${multi ? " " + esc(s.name) : ""}：${fmt(x.v)}">${hit}<path class="bar" d="${barPath(rect.x, rect.y, rect.w, rect.h, e, round)}" fill="${color}"${anySel ? ' fill-opacity=".3"' : ""}/>${selPart}</g>`);
+        parts.push(`<g class="bar-hit" data-i="${i}" data-k="${k}" tabindex="0" role="button" aria-label="${esc(cats[i])}${multi ? " " + esc(s.name) : ""}：${num(x.v)}">${hit}<path class="bar" d="${barPath(rect.x, rect.y, rect.w, rect.h, e, round)}" fill="${color}"${anySel ? ' fill-opacity=".3"' : ""}/>${selPart}</g>`);
         if (showValues && !stacked && (nBars <= 24 || x.v === vMax || x.v === vMin)) {
           labels.push(horiz
-            ? `<text class="val" x="${positive ? rect.x + rect.w + 4 : rect.x - 4}" y="${rect.y + rect.h / 2 + 4}" text-anchor="${positive ? "start" : "end"}">${tick(x.v)}</text>`
-            : `<text class="val" x="${rect.x + rect.w / 2}" y="${positive ? rect.y - 5 : rect.y + rect.h + 12}" text-anchor="middle">${tick(x.v)}</text>`);
+            ? `<text class="val" x="${positive ? rect.x + rect.w + 4 : rect.x - 4}" y="${rect.y + rect.h / 2 + 4}" text-anchor="${positive ? "start" : "end"}">${lab1(x.v)}</text>`
+            : `<text class="val" x="${rect.x + rect.w / 2}" y="${positive ? rect.y - 5 : rect.y + rect.h + 12}" text-anchor="middle">${lab1(x.v)}</text>`);
         }
       });
     });

@@ -173,6 +173,9 @@ export function shapeSVG(shape, color, s = 12) {
   return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" fill="${color}" aria-hidden="true">${p}</svg>`;
 }
 
+/** 分類の値のうち、注目すべき（減らしたい・見つけたい）方を表す言葉 */
+export const FOCUS_WORDS = ["NG", "ng", "異常", "不良", "不良品", "不合格", "故障", "エラー", "解約", "離脱", "遅延", "失敗", "クレーム", "はい", "あり", "有", "Yes", "yes", "TRUE", "True", "true", "1"];
+
 /* ---------- トースト ---------- */
 export function toast(msg, { type = "info", ms = 2600, html = false } = {}) {
   let box = $("#toasts");

@@ -466,9 +466,10 @@ kbd { background: var(--card); border: 1px solid var(--line); border-bottom-widt
 .node.tour-target .node-ring { animation: target 1.1s ease-in-out infinite; }
 @keyframes target { 0%, 100% { box-shadow: 0 0 0 3px var(--accent); } 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 25%, transparent); } }
 
-#toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 400; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(520px, calc(100vw - 24px)); }
-@media (min-width: 761px) { #toasts { left: auto; right: 70px; transform: none; align-items: flex-end; } }
-.toast { background: var(--ink); color: var(--panel); padding: 9px 16px; border-radius: 12px; font-size: 13px; box-shadow: var(--shadow); opacity: 0; transform: translateY(10px); transition: opacity .25s, transform .25s; max-width: 100%; }
+/* 通知は上に出す：パネルは下に開くので、下に出すとグラフや「次はこれ」に重なる */
+#toasts { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); z-index: 400; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(520px, calc(100vw - 24px)); }
+@media (min-width: 761px) { #toasts { left: auto; right: 14px; top: 62px; width: min(430px, 40vw); transform: none; align-items: flex-end; } }
+.toast { background: var(--ink); color: var(--panel); padding: 9px 16px; border-radius: 12px; font-size: 13px; box-shadow: var(--shadow); opacity: 0; transform: translateY(-10px); transition: opacity .25s, transform .25s; max-width: 100%; }
 .toast.show { opacity: 1; transform: none; }
 .toast-error { background: #9f1239; color: #fff; }
 .toast-warn { background: #92400e; color: #fff; }
@@ -635,6 +636,7 @@ i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margi
 .rp-side .pn-note { margin: 0; }
 .rp-view { width: 100%; height: 100%; border: 0; border-left: 1px solid var(--line); background: #fff; }
 .rp-stage { position: fixed; left: -3000px; top: 0; width: 640px; background: var(--panel); }
+.rp-stage.barbox { height: 300px; }
 .rp-veil { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; background: var(--canvas); color: var(--ink); font-weight: 700; }
 @media (max-width: 760px) {
   .rp header { flex-wrap: wrap; } .rp header h2 { width: calc(100% - 50px); } .rp header .pn-close { order: -1; margin-left: auto; } .rp header h2 { order: -2; }

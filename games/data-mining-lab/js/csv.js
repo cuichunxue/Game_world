@@ -1,6 +1,7 @@
 // csv.js — CSV の読み込みと型推定（DOM に依存しない。テストと Worker からも使える）
 // 実務の CSV に対応：BOM・引用符内の改行・区切り文字の自動判定・Shift_JIS・桁区切り（1,234）・通貨（¥1,200 / 1200円）・
 // 全角数字・会計の負数（(1,000)・▲1,000）・パーセント・日付（2024/1/5 → 2024-01-05 に正規化）
+import { FOCUS_WORDS } from "./util.js";
 
 export class DataError extends Error { name = "UserError"; }
 
@@ -199,6 +200,8 @@ export function toTable(cells, header = true, tidy = true) {
     }
     // 種類が非常に多い列（名前・ID）は、日本語の順で並べると時間がかかるので単純な順にする
     const values = uniq.length > 5000 ? uniq.sort() : uniq.sort(collator.compare), col = { name, type: "cat", values };
+    // 判定のような 2 値は「OK・NG」の順にそろえる。色は順番で決まるので、どのグラフでも NG が目立つ色（オレンジ）になる
+    if (values.length === 2 && FOCUS_WORDS.includes(values[0]) && !FOCUS_WORDS.includes(values[1])) values.reverse();
     if (values.length > 30 && values.length > body.length * 0.6) col.ignore = true; // 名前・ID のような列はモデルに使わない
     if (isId && values.length > Math.min(30, body.length * 0.5)) col.ignore = true; // 「顧客ID」「社員番号」など
     if (values.length > 5 && values.every((s) => NOYEAR_RE.test(s))) col.ignore = true; // 年のない日付

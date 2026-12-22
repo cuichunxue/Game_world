@@ -23,7 +23,7 @@ export function createCanvas(root, { onOpen, onFiles }) {
     h("h2", { class: "ce-title" }, "どこから始める？"),
     h("p", { class: "ce-mobile" }, "📱 スマホでは「完成例をさわる」がおすすめ。組み立てはパソコンが快適です。"),
     h("div", { class: "ce-routes" },
-      route("paste", "📋", "Excel から貼り付け", "表をコピーして Ctrl+V"),
+      route("paste", "📋", "Excel から貼り付け", matchMedia("(pointer: coarse)").matches ? "表をコピーして貼り付け" : "表をコピーして Ctrl+V"),
       route("csv", "📄", "CSV ファイルで分析", "ファイルを選ぶ／ここへドロップ"),
       route("tour", "🧭", "ガイド付きで作る", "はじめての方・3分"),
       route("demo", "⚡", "完成例をさわる", "グラフと表の連動をすぐ体験")),
