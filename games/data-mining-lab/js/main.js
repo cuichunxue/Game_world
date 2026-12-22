@@ -39,6 +39,7 @@ import { bus, store, setMode, invertSelection, clearSelection, clearFilter, save
 import { $, h, esc, fmt, toast, lsGet, lsSet, download, debounce, shapeSVG, pal } from "./util.js";
 import { numValues, mean } from "./ml/stats.js";
 import { startTour } from "./tour.js";
+import { openReport } from "./reportui.js";
 import { removedText } from "./csv.js";
 import { connectNew, readDropped, buildCSV, shareState, encodeState, decodeState } from "./assist.js";
 import { glossaryList } from "./glossary.js";
@@ -161,6 +162,7 @@ function openPasteBox() {
 // 画面のどこでも（入力欄の外で）Ctrl+V → 表なら読み込む
 document.addEventListener("paste", (e) => {
   if (e.target.closest?.("input, select, textarea, [contenteditable]")) return;
+  if (document.querySelector("dialog[open]")) return;
   const t = e.clipboardData?.getData("text/plain");
   if (!t || !looksTabular(t)) return;
   e.preventDefault();
@@ -259,6 +261,8 @@ $("#newBtn").addEventListener("click", () => {
 });
 $("#saveBtn").addEventListener("click", saveJSON);
 // リンクで共有（講師→受講者など）。CSV の中身と、その編集値は含めない
+$("#reportBtn").addEventListener("click", openReport);
+bus.on("report", openReport);
 $("#shareBtn").addEventListener("click", async () => {
   if (!engine.nodes.size) return toast("共有するワークフローがありません。", { type: "warn" });
   const { state, hasFile } = shareState();

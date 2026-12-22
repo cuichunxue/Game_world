@@ -618,3 +618,26 @@ i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margi
 .live-score small.base { display: block; margin-top: 6px; }
 .live-score small.base.bad { color: var(--ink); font-weight: 600; }
 .in-target { margin: 0 0 8px; }
+
+/* ---------- レポート ---------- */
+.rp { width: min(1180px, calc(100vw - 24px)); height: calc(100dvh - 32px); max-width: none; max-height: none; padding: 0; border: 0; border-radius: var(--radius); background: var(--panel); color: var(--ink); box-shadow: var(--shadow); overflow: hidden; }
+.rp[open] { display: flex; flex-direction: column; }
+.rp::backdrop { background: rgba(10, 14, 22, .55); }
+.rp header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.rp header h2 { font-size: 16px; margin: 0 auto 0 0; }
+.rp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px 1fr; }
+.rp-side { overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.rp-f { display: grid; gap: 4px; font-size: 12.5px; }
+.rp-f input, .rp-f textarea { width: 100%; font: inherit; font-size: 13px; line-height: 1.6; padding: 7px 9px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); resize: vertical; }
+.rp fieldset { border: 1.5px solid var(--line); border-radius: 9px; padding: 6px 10px 8px; margin: 0; min-width: 0; font-size: 12.5px; }
+.rp legend { font-weight: 700; padding: 0 4px; }
+.rp-c { display: flex; gap: 7px; align-items: flex-start; padding: 3px 0; cursor: pointer; }
+.rp-side .pn-note { margin: 0; }
+.rp-view { width: 100%; height: 100%; border: 0; border-left: 1px solid var(--line); background: #fff; }
+.rp-stage { position: fixed; left: -3000px; top: 0; width: 640px; background: var(--panel); }
+.rp-veil { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; background: var(--canvas); color: var(--ink); font-weight: 700; }
+@media (max-width: 760px) {
+  .rp header { flex-wrap: wrap; } .rp header h2 { width: calc(100% - 50px); } .rp header .pn-close { order: -1; margin-left: auto; } .rp header h2 { order: -2; }
+  .rp-body { display: block; overflow: auto; } .rp-side { overflow: visible; }
+  .rp-view { height: 80vh; border-left: 0; border-top: 1px solid var(--line); }
+}

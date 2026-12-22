@@ -38,6 +38,7 @@ register({
     el.append(box);
     box.addEventListener("click", (e) => {
       if (e.target.closest("[data-src]")) { let f = engine.upstreamOf(api.node.id, "Data")[0]?.node; while (f && !["file", "selectcols"].includes(f.type) && engine.upstreamOf(f.id, "Data")[0]) f = engine.upstreamOf(f.id, "Data")[0].node; if (f) openPanel(f); return; }
+      if (e.target.closest("[data-report]")) return bus.emit("report");
       const b = e.target.closest("[data-i]");
       if (!b) return;
       const it = api.node.state.insights[+b.dataset.i];
@@ -49,7 +50,7 @@ register({
         const list = api.node.state.insights;
         if (!list || !api.inputs.Data) return emptyView(box);
         const t = api.inputs.Data.target, link = (label) => `<button type="button" class="mini-btn" data-src>${label}</button>`;
-        box.innerHTML = `<p class="pn-note in-target">${t ? `当てたい列：<b>${esc(t)}</b>　${link("変える")}` : `結果を表す列（判定・売上など）を選ぶと、何が影響しているかを調べます。${link("当てたい列を選ぶ")}`}</p><ul class="insights">${list.map((it, i) => `<li><span class="ic" aria-hidden="true">${it.icon}</span><div><p>${it.text} ${it.term ? helpBtn(it.term).outerHTML : ""}</p>${it.act ? `<button type="button" class="mini-btn" data-i="${i}">${esc(it.act.label)} →</button>` : ""}</div></li>`).join("")}</ul><p class="pn-note">差や関係があっても、それが原因とは限りません。現場の状況とあわせて確かめてください。</p>`;
+        box.innerHTML = `<p class="pn-note in-target">${t ? `当てたい列：<b>${esc(t)}</b>　${link("変える")}` : `結果を表す列（判定・売上など）を選ぶと、何が影響しているかを調べます。${link("当てたい列を選ぶ")}`}</p><ul class="insights">${list.map((it, i) => `<li><span class="ic" aria-hidden="true">${it.icon}</span><div><p>${it.text} ${it.term ? helpBtn(it.term).outerHTML : ""}</p>${it.act ? `<button type="button" class="mini-btn" data-i="${i}">${esc(it.act.label)} →</button>` : ""}</div></li>`).join("")}</ul><p class="pn-note">差や関係があっても、それが原因とは限りません。現場の状況とあわせて確かめてください。</p><button type="button" class="mini-btn" data-report>📄 この結果をレポートにする</button>`;
       },
     };
   },

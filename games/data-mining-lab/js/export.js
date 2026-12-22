@@ -1,6 +1,6 @@
 // export.js — 結果の書き出し（CSV：Excel で開ける BOM 付き UTF-8 ／ 画像：グラフを PNG に）
 import { toCSV } from "./csv.js";
-import { download } from "./util.js";
+import { download, esc } from "./util.js";
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
 const safe = (s) => String(s || "data").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 60);
@@ -31,8 +31,8 @@ function inlineSVG(svg) {
 }
 const loadImg = (url) => new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ng; im.src = url; });
 
-/** 要素の中のグラフ（canvas と svg を重ね順どおりに合成）を PNG で保存。scale=2 で高解像度 */
-export async function saveImage(container, name, { scale = 2, title = "" } = {}) {
+/** 要素の中のグラフ（canvas と svg を重ね順どおりに合成）を 1 枚の canvas に描く。skipLegend：凡例の記号は描かない */
+async function draw(container, { scale = 2, title = "", skipLegend = false } = {}) {
   const box = container.getBoundingClientRect();
   const pad = title ? 34 : 12;
   const W = Math.ceil(box.width), H = Math.ceil(box.height);
@@ -44,7 +44,7 @@ export async function saveImage(container, name, { scale = 2, title = "" } = {})
   ctx.fillStyle = cs.getPropertyValue("--panel").trim() || "#fff";
   ctx.fillRect(0, 0, W + 24, H + pad + 12);
   if (title) { ctx.fillStyle = cs.color; ctx.font = `700 15px ${cs.fontFamily}`; ctx.fillText(title, 12, 22); }
-  const layers = [...container.querySelectorAll("canvas, svg")].filter((el) => !el.closest("svg svg") && el.getBoundingClientRect().width > 0 && !(el.tagName === "svg" && el.parentElement.closest("svg")));
+  const layers = [...container.querySelectorAll("canvas, svg")].filter((el) => !el.closest("svg svg") && el.getBoundingClientRect().width > 0 && !(el.tagName === "svg" && el.parentElement.closest("svg")) && !(skipLegend && el.closest(".sc-legend, .mt-legend")));
   for (const el of layers) {
     const r = el.getBoundingClientRect(), x = r.left - box.left + 12, y = r.top - box.top + pad;
     if (el.tagName === "CANVAS") ctx.drawImage(el, x, y, r.width, r.height);
@@ -53,6 +53,27 @@ export async function saveImage(container, name, { scale = 2, title = "" } = {})
       try { ctx.drawImage(await loadImg(url), x, y, r.width, r.height); } finally { URL.revokeObjectURL(url); }
     }
   }
+  return { cv, w: W + 24 };
+}
+/** グラフを PNG の data URL に（レポート用）。w は等倍での幅 */
+export async function imageDataURL(container) {
+  const { cv, w } = await draw(container, { skipLegend: true });
+  return { url: cv.toDataURL("image/png"), w };
+}
+/** パネルの凡例を、CSS に頼らない HTML に（記号は計算済みの色を書き込む） */
+export function legendHTML(root) {
+  const box = root.querySelector(".sc-legend:not(:empty), .mt-legend:not(:empty)");
+  if (!box || !box.offsetWidth) return "";
+  const items = [...box.children].map((el) => {
+    const svg = el.querySelector("svg"), i = el.querySelector("i"), cs = i && getComputedStyle(i);
+    const mark = svg ? inlineSVG(svg) : i ? `<i style="display:inline-block;width:${cs.width};height:${cs.height};background:${cs.background.replace(/"/g, "'")};border:${cs.border};border-radius:${cs.borderRadius}"></i>` : "";
+    return el.classList.contains("lg-grad") ? `<span>${esc(el.firstElementChild.textContent)}${mark}${esc(el.lastElementChild.textContent)}</span>` : `<span>${mark}${esc(el.textContent)}</span>`;
+  });
+  return `<div class="lg">${items.join("")}</div>`;
+}
+/** グラフを PNG で保存。scale=2 で高解像度 */
+export async function saveImage(container, name, opts = {}) {
+  const { cv } = await draw(container, opts);
   const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

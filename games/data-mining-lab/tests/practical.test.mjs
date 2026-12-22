@@ -88,3 +88,25 @@ test("棒グラフ：日付・年月は途中を抜かずに全期間を出し�
   assert.equal(barData(mk(Array.from({ length: 30 }, (_, i) => `${2024 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`)), p, null).cats.length, 30);
   assert.equal(barData(mk(Array.from({ length: 30 }, (_, i) => "商品" + i)), p, null).cats.length, 21);
 });
+
+test("レポート：結論・期間・根拠を自動で組み、元データの行や HTML を混ぜない", async () => {
+  const { buildReport, reportHTML, rateTable } = await import("../js/report.js");
+  const d = factory(true);
+  d.columns.push({ name: "日付", type: "cat", date: true, ignore: true, values: ["2026-03-01", "2026-03-28"] }, { name: "氏名", type: "cat", ignore: true, values: [] });
+  d.rows.forEach((r, i) => { r["日付"] = i % 2 ? "2026-03-28" : "2026-03-01"; r["氏名"] = i === 3 ? null : `秘密${i}さん`; });
+  const r = buildReport(d, { fileName: "<b>3月.csv", total: 700, removed: "合計の行 1行（合計）", edits: 2 });
+  assert.equal(r.title, "「判定＝NG」の要因分析");
+  assert.match(r.conclusion, /次の 2点です[\s\S]*・ライン：B の割合が/);
+  assert.deepEqual(r.meta.find((x) => x[0] === "期間"), ["期間", "2026-03-01 〜 2026-03-28"]);
+  assert.equal(r.notes.length, 3);
+  r.evidence = r.evidence.map((x, i) => ({ id: "e" + i, head: x.short, html: x.kind === "rate" ? rateTable(x) : "" }));
+  const html = reportHTML({ ...r, date: "2026年3月31日", next: "<script>x</script>", extra: [] });
+  assert.ok(!html.includes("秘密") && !html.includes("<script>") && !html.includes("<b>3月") && !/undefined|NaN/.test(html));
+  assert.ok(!/(src|href)="?https?:/.test(html), "外部のファイルを読まない");
+});
+test("レポート：差がない・目的変数がないデータでも作れる", async () => {
+  const { buildReport } = await import("../js/report.js");
+  assert.match(buildReport(factory(false, 5)).conclusion, /見つかりませんでした/);
+  const r = buildReport({ ...factory(true), target: null });
+  assert.deepEqual([r.title, r.conclusion, r.evidence.length], ["データ分析レポート", "", 0]);
+});

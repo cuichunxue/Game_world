@@ -174,6 +174,8 @@ export function closePanel(id) {
   if (store.filter?.source === id) clearFilter(id);
 }
 export function closeAllPanels() { for (const id of [...panels.keys()]) closePanel(id); }
+/** 開いているパネル（手前にあるものから）と、その中のグラフ */
+export const openCharts = () => [...panels].sort((a, b) => (+b[1].win.style.zIndex || 0) - (+a[1].win.style.zIndex || 0)).map(([id, p]) => ({ node: engine.get(id), win: p.win, chart: chartOf(p) || null })).filter((c) => c.node?.status === "done");
 export const isOpen = (id) => panels.has(id);
 function focus(win) { win.style.zIndex = ++zTop; }
 

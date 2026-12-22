@@ -35,9 +35,9 @@ function byCategory(d, focus) {
     if (!t || t.p >= ALPHA / cols.length) continue;
     const rate = (x) => x.k / x.n;
     const hi = gs.reduce((a, b) => (rate(b) > rate(a) ? b : a)), lo = gs.reduce((a, b) => (rate(b) < rate(a) ? b : a));
-    const gap = rate(hi) - rate(lo);
+    const gap = rate(hi) - rate(lo), all = gs.reduce((a, x) => a + x.k, 0) / gs.reduce((a, x) => a + x.n, 0);
     if (gap < 0.05 && rate(hi) < rate(lo) * 2) continue; // 件数が多いだけで意味の小さい差は出さない
-    out.push({ kind: "rate", col: c.name, p: t.p, icon: "🎯", score: 5 + gap,
+    out.push({ kind: "rate", col: c.name, focus, groups: gs, p: t.p, short: `${c.name}：${hi.v} の割合が ${pct(rate(hi))} と最も高い（全体 ${pct(all)}）`, icon: "🎯", score: 5 + gap,
       text: `<b>${esc(c.name)}</b> によって「${esc(d.target)}＝${esc(focus)}」の割合が違います。最も高いのは <b>${esc(hi.v)}：${pct(rate(hi))}</b>（${hi.n.toLocaleString()}件中 ${hi.k.toLocaleString()}件）、最も低いのは ${esc(lo.v)}：${pct(rate(lo))}（${lo.n.toLocaleString()}件中 ${lo.k.toLocaleString()}件）。偶然では説明しにくい差です。`,
       act: { label: "グラフで見る", type: "distributions", params: { col: c.name, byTarget: true } } });
   }
@@ -55,7 +55,7 @@ function byNumber(d, focus, feats) {
     if (!t || t.p >= ALPHA / feats.length) continue;
     const sd = Math.sqrt(((a.n - 1) * a.var + (b.n - 1) * b.var) / (a.n + b.n - 2)), es = Math.abs(a.mean - b.mean) / (sd || 1);
     if (es < 0.3) continue;
-    out.push({ kind: "mean", col: f, p: t.p, icon: "🎯", score: 5 + Math.min(1, es / 3),
+    out.push({ kind: "mean", col: f, p: t.p, short: `${f}：${focus} の平均は ${fmt(a.mean)} で、それ以外の ${fmt(b.mean)} より${a.mean > b.mean ? "高い" : "低い"}`, icon: "🎯", score: 5 + Math.min(1, es / 3),
       text: `「${esc(d.target)}＝${esc(focus)}」では <b>${esc(f)}</b> が${a.mean > b.mean ? "高い" : "低い"}傾向です。平均は <b>${esc(focus)}：${fmt(a.mean)}</b>、それ以外：${fmt(b.mean)}。偶然では説明しにくい差です。`,
       act: { label: "箱ひげ図で比べる", type: "boxplot", params: { col: f, group: "__target" } } });
   }
@@ -76,7 +76,7 @@ function byGroupMean(d) {
     const t = anova(gs);
     if (!t || t.p >= ALPHA / cols.length || t.eta2 < 0.03) continue;
     const hi = gs.reduce((a, b) => (b.mean > a.mean ? b : a)), lo = gs.reduce((a, b) => (b.mean < a.mean ? b : a));
-    out.push({ kind: "groupmean", col: c.name, p: t.p, icon: "🎯", score: 4 + t.eta2,
+    out.push({ kind: "groupmean", col: c.name, p: t.p, short: `${c.name}：${hi.v} の平均が ${fmt(hi.mean)} と最も高い（最も低い ${lo.v} は ${fmt(lo.mean)}）`, icon: "🎯", score: 4 + t.eta2,
       text: `<b>${esc(c.name)}</b> によって「${esc(d.target)}」の平均が違います。最も高いのは <b>${esc(hi.v)}：${fmt(hi.mean)}</b>（${hi.n.toLocaleString()}件）、最も低いのは ${esc(lo.v)}：${fmt(lo.mean)}（${lo.n.toLocaleString()}件）。偶然では説明しにくい差です。`,
       act: { label: "箱ひげ図で比べる", type: "boxplot", params: { col: d.target, group: c.name } } });
   }
