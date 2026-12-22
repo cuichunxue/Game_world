@@ -5,7 +5,7 @@ import { engine } from "../engine.js";
 import { sourceData, dataBadge } from "./_shared.js";
 import { layout, select, toggle, note } from "../ui.js";
 import { bus } from "../store.js";
-import { parseCSV, toTable, guessTarget, decodeCSV, cleanCells, removedText } from "../csv.js";
+import { parseCSV, toTable, guessTarget, decodeCSV, cleanCells, removedText, flagTarget, looksHeaderless } from "../csv.js";
 
 export { parseCSV, toTable, guessTarget, decodeCSV };
 
@@ -25,7 +25,7 @@ register({
       const c = p.clean ? cleanCells(rows, p.header) : { rows, removed: null };
       const t = toTable(c.rows, p.header);
       cache.key = key;
-      cache.val = { ...t, delim, removed: c.removed };
+      cache.val = { ...t, delim, removed: c.removed, noHead: p.header && looksHeaderless(c.rows) };
     }
     const t = cache.val;
     engine.sourceChanged(node, key);
@@ -34,7 +34,8 @@ register({
     node.state.badge = `${t.rows.length}行`;
     node.state.delim = t.delim;
     node.state.removed = t.removed;
-    return { Data: sourceData(node, p.fileName || "CSV", t.columns, t.rows, t.columns.some((c) => c.name === target) ? target : null) };
+    node.state.noHead = t.noHead;
+    return { Data: flagTarget(sourceData(node, p.fileName || "CSV", t.columns, t.rows, t.columns.some((c) => c.name === target) ? target : null)) };
   },
   renderPanel(el, api) {
     const { controls, view } = layout(el);
@@ -80,7 +81,10 @@ register({
     const tgt = select({ label: "目的変数（当てたい列）", help: "目的変数", value: api.params.target, options: [{ value: "__auto", label: "自動" }], onChange: (v) => api.set({ target: v }) });
     controls.append(fileInput, drop, paste, enc, del, toggle({ label: "1行目は見出し", value: api.params.header, onChange: (v) => api.set({ header: v }) }), tgt,
       note("🔒 読み込んだデータは外部に送信されません。保存先はこのブラウザ（localStorage）と、保存ボタンで書き出す JSON だけです。"));
-    view.addEventListener("click", (e) => { if (e.target.closest("[data-clean]")) api.set({ clean: !api.params.clean }); });
+    view.addEventListener("click", (e) => {
+      if (e.target.closest("[data-nohead]")) return api.set({ header: false });
+      if (e.target.closest("[data-clean]")) api.set({ clean: !api.params.clean });
+    });
     return {
       update() {
         const d = api.outputs.Data;
@@ -89,6 +93,8 @@ register({
         const prev = d.rows.slice(0, 6);
         view.innerHTML = `<p class="pn-kpi"><b>${esc(api.params.fileName)}</b>　${dataBadge(d)}　区切り：${({ ",": "カンマ", ";": "セミコロン", "\t": "タブ", "|": "縦線" })[api.node.state.delim] || ""}　目的変数：${esc(d.target || "なし")}</p>
           ${api.node.state.removed ? `<p class="pn-msg m-idle">ℹ ${esc(removedText(api.node.state.removed))}を除いて読み込みました。<button type="button" class="mini-btn" data-clean>除かずに読む</button></p>` : !api.params.clean ? `<p class="pn-msg m-idle">ℹ 表題や合計の行も、そのままデータとして読んでいます。<button type="button" class="mini-btn" data-clean>自動で除く</button></p>` : ""}
+          ${api.node.state.noHead ? `<p class="pn-msg m-warn">⚠ 1行目が数値だけなので、見出しのない表かもしれません。<button type="button" class="mini-btn" data-nohead>1行目もデータとして読む</button></p>` : ""}
+          ${d.columns.some((c) => c.flag) ? `<p class="pn-note">「${esc(d.target)}」は 0/1 なので「どちらに当たるか」（分類）として扱います。集計やグラフでは、平均＝1 の割合として使えます。</p>` : ""}
           <div class="mini-table"><table><thead><tr>${d.columns.map((c) => `<th>${esc(c.name)}<small>${c.type === "num" ? "数値" : c.date ? "日付" : c.ignore ? "ID風（使わない）" : "カテゴリ"}</small></th>`).join("")}</tr></thead>
           <tbody>${prev.map((r) => `<tr>${d.columns.map((c) => `<td>${r[c.name] == null ? '<i class="na">欠損</i>' : esc(fmt(r[c.name]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
           <p class="pn-note">続けて「Data Table」や「Scatter Plot」をつないでみましょう。</p>`;

@@ -7,7 +7,6 @@ export function fitNB({ rows, columns, features, target, classes, params }) {
   for (const r of rows) count[cidx.get(r[target])]++;
   const prior = count.map((c) => Math.log((c + 1) / (rows.length + K)));
   const parts = [];
-  let maxVar = 0;
   for (const f of features) {
     const col = columns.find((c) => c.name === f);
     if (!col) continue;
@@ -18,7 +17,6 @@ export function fitNB({ rows, columns, features, target, classes, params }) {
       const mean = s.map((x, k) => (m[k] ? x / m[k] : 0));
       for (const r of rows) { const v = r[f]; if (!isNum(v)) continue; const k = cidx.get(r[target]); ss[k] += (v - mean[k]) ** 2; }
       const vr = ss.map((x, k) => (m[k] > 1 ? x / (m[k] - 1) : 0));
-      maxVar = Math.max(maxVar, ...vr);
       parts.push({ kind: "num", f, mean, vr });
     } else {
       const cats = col.values?.length ? col.values : [...new Set(rows.map((r) => r[f]).filter((v) => v != null))];
@@ -27,8 +25,8 @@ export function fitNB({ rows, columns, features, target, classes, params }) {
       parts.push({ kind: "cat", f, tab, tot, V: cats.length || 1 });
     }
   }
-  const eps = 1e-9 * (maxVar || 1) + 1e-12; // 分散ゼロの列でも割り算が壊れないように
-  for (const p of parts) if (p.kind === "num") p.vr = p.vr.map((v) => v + eps);
+  // 分散ゼロの列でも割り算が壊れないように、わずかに足す。単位の大きい列の値が小さい列に効かないよう、列ごとに決める
+  for (const p of parts) if (p.kind === "num") { const eps = 1e-9 * (Math.max(...p.vr) || 1); p.vr = p.vr.map((v) => v + eps); }
   return {
     predict(row) {
       const lp = prior.slice();

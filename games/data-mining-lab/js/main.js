@@ -134,6 +134,7 @@ function importedToast(file, lead) {
   setTimeout(() => {
     if (file.status === "error") return toast(file.message, { type: "error" });
     const n = file.outputs?.Data?.rows.length ?? 0, cut = removedText(file.state.removed);
+    if (file.state.noHead) return toast(`${lead}を読み込みましたが、1行目が数値だけです。見出しのない表なら、File のパネルで「1行目もデータとして読む」を押してください。`, { type: "warn", ms: 9000 });
     toast(`${lead}（${n.toLocaleString()}行）を読み込みました。${cut ? `${cut}は除いています（File のパネルで元に戻せます）。` : "翌月のデータは File のパネルに貼り付け直すと、同じ分析で計算し直せます。"}`, { ms: cut ? 8000 : 5200 });
   }, 120);
 }

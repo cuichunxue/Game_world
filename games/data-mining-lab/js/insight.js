@@ -1,7 +1,7 @@
 // insight.js — 「気づき」の中身：当てたい列と他の列の差・相関・欠損・外れ値を調べて文章にする（画面に依存しない）
 // 差は「偶然では説明しにくい」ものだけを採り上げる（調べた列の数だけ基準を厳しくする＝ボンフェローニ補正）
 import { esc, fmt, pct } from "./util.js";
-import { numValues, pearson, mean, boxStats, isNum } from "./ml/stats.js";
+import { columnOf, pearsonOf, mean, boxStats, isNum } from "./ml/stats.js";
 import { chi2Rates, welch, anova, summary } from "./ml/signif.js";
 
 const ALPHA = 0.01;
@@ -45,7 +45,7 @@ function byCategory(d, focus) {
 }
 
 function byNumber(d, focus, feats) {
-  const out = [];
+  const out = [], who = /^\d+$/.test(focus) ? `${d.target}＝${focus}` : focus; // 「1 の平均は 1.41」では読めないので、列名を添える
   for (const f of feats) {
     const A = summary(), B = summary();
     for (const r of d.rows) if (isNum(r[f]) && r[d.target] != null) (r[d.target] === focus ? A : B).add(r[f]);
@@ -55,8 +55,8 @@ function byNumber(d, focus, feats) {
     if (!t || t.p >= ALPHA / feats.length) continue;
     const sd = Math.sqrt(((a.n - 1) * a.var + (b.n - 1) * b.var) / (a.n + b.n - 2)), es = Math.abs(a.mean - b.mean) / (sd || 1);
     if (es < 0.3) continue;
-    out.push({ kind: "mean", col: f, p: t.p, short: `${f}：${focus} の平均は ${fmt(a.mean)} で、それ以外の ${fmt(b.mean)} より${a.mean > b.mean ? "高い" : "低い"}`, icon: "🎯", score: 5 + Math.min(1, es / 3),
-      text: `「${esc(d.target)}＝${esc(focus)}」では <b>${esc(f)}</b> が${a.mean > b.mean ? "高い" : "低い"}傾向です。平均は <b>${esc(focus)}：${fmt(a.mean)}</b>、それ以外：${fmt(b.mean)}。偶然では説明しにくい差です。`,
+    out.push({ kind: "mean", col: f, p: t.p, short: `${f}：${who} の平均は ${fmt(a.mean)} で、それ以外の ${fmt(b.mean)} より${a.mean > b.mean ? "高い" : "低い"}`, icon: "🎯", score: 5 + Math.min(1, es / 3),
+      text: `「${esc(d.target)}＝${esc(focus)}」では <b>${esc(f)}</b> が${a.mean > b.mean ? "高い" : "低い"}傾向です。平均は <b>${esc(who)}：${fmt(a.mean)}</b>、それ以外：${fmt(b.mean)}。偶然では説明しにくい差です。`,
       act: { label: "箱ひげ図で比べる", type: "boxplot", params: { col: f, group: "__target" } } });
   }
   return out;
@@ -88,6 +88,8 @@ export function analyze(d) {
   const nums = d.columns.filter((c) => c.type === "num" && !c.ignore).map((c) => c.name);
   const feats = nums.filter((n) => n !== d.target);
   const tcol = d.columns.find((c) => c.name === d.target);
+  const V = new Map(nums.map((c) => [c, columnOf(d.rows, c)])); // 列ごとに 1 回だけ取り出す（行数・列数が多いときのため）
+  const vals = (f) => V.get(f).filter((v) => v === v), pearson = (_, a, b) => pearsonOf(V.get(a), V.get(b));
   if (tcol?.type === "cat") {
     const focus = focusClass(d.rows, d.target);
     if (focus != null) {
@@ -96,7 +98,7 @@ export function analyze(d) {
     } else { // 3 クラス以上：クラス間の差が大きい数値の列を 1 つ
       let best = null;
       for (const f of feats) {
-        const all = numValues(d.rows, f), m = mean(all);
+        const all = vals(f), m = mean(all);
         let tot = 0, between = 0;
         for (const v of all) tot += (v - m) ** 2;
         for (const c of tcol.values) {
@@ -106,7 +108,8 @@ export function analyze(d) {
         const eta = tot ? between / tot : 0;
         if (!best || eta > best.eta) best = { f, eta };
       }
-      if (best && best.eta > 0.25) out.push({ icon: "🎯", score: 3 + best.eta, text: `「${esc(d.target)}」を見分けるのに、<b>${esc(best.f)}</b> が特に効いていそうです（グループ間の差が全体の ${pct(best.eta)}）。`, act: { label: "箱ひげ図で比べる", type: "boxplot", params: { col: best.f, group: "__target" } } });
+      if (best && best.eta >= 0.14) /* 効果量の目安で「大きい」とされる値 */ out.push({ icon: "🎯", score: 3 + best.eta, text: `「${esc(d.target)}」を見分けるのに、<b>${esc(best.f)}</b> が特に効いていそうです（グループ間の差が全体の ${pct(best.eta)}）。`, act: { label: "箱ひげ図で比べる", type: "boxplot", params: { col: best.f, group: "__target" } } });
+      else out.push({ icon: "🔎", score: 4, text: `「${esc(d.target)}」をはっきり見分けられる数値の列は、1 列ずつ見た範囲では見つかりませんでした。` });
     }
   } else if (tcol?.type === "num") {
     out.push(...byGroupMean(d).sort((a, b) => b.score - a.score).slice(0, 3));
@@ -124,8 +127,9 @@ export function analyze(d) {
   }
   // 外れ値
   for (const f of feats) {
-    const st = boxStats(numValues(d.rows, f));
-    if (st && st.outliers.length >= Math.max(3, d.rows.length * 0.01)) out.push({ icon: "🚩", score: 1.2 + st.outliers.length / d.rows.length, term: "外れ値", text: `<b>${esc(f)}</b> に外れ値が ${st.outliers.length}件あります（${fmt(st.q1)}〜${fmt(st.q3)} の範囲から大きく離れた値）。`, act: { label: "箱ひげ図で見る", type: "boxplot", params: { col: f, group: "__target" } } });
+    const st = boxStats(vals(f));
+    if (!st || !(st.iqr > 0) || new Set(vals(f)).size <= 5) continue; // 0/1 や段階の数値、ほとんど同じ値の列は、外れ値とは言わない
+    if (st.outliers.length >= Math.max(3, d.rows.length * 0.01)) out.push({ icon: "🚩", score: 1.2 + st.outliers.length / d.rows.length, term: "外れ値", text: `<b>${esc(f)}</b> に外れ値が ${st.outliers.length}件あります（${fmt(st.q1)}〜${fmt(st.q3)} の範囲から大きく離れた値）。`, act: { label: "箱ひげ図で見る", type: "boxplot", params: { col: f, group: "__target" } } });
   }
   // クラスのかたより
   if (tcol?.type === "cat") {

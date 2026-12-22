@@ -1,5 +1,6 @@
 // widgets/formula.js — 列の計算：式で新しい列を作る（単価＝売上÷客数、年月＝ym(日付)、if で区分け など）
 // 式は自前の構文解析器で評価する（eval を使わないので安全）
+import { flagAsNum } from "../csv.js";
 import { register, UserError } from "../registry.js";
 import { h, esc, fmt } from "../util.js";
 import { evalColumn, compile, FUNCS } from "../expr.js";
@@ -16,7 +17,8 @@ register({
   panelSize: [760, 520],
   run(inp, p, node) {
     const d = inp.Data;
-    let columns = [...d.columns], rows = d.rows.map((r) => ({ ...r }));
+    const v = flagAsNum(d); // 0/1 の目的変数は、式の中では数値として計算し、終わったら分類に戻す
+    let columns = [...v.columns], rows = v.rows.map((r) => ({ ...r }));
     const errs = [];
     let made = 0;
     for (const f of p.formulas) {
@@ -33,6 +35,10 @@ register({
       } catch (e) { errs.push(`「${name}」：${e.message}`); }
     }
     if (errs.length) throw new UserError(errs.join("　"));
+    for (const c of d.columns) if (c.flag && c.type === "cat" && columns.some((x) => x.name === c.name && x.flag)) {
+      columns = columns.map((x) => (x.name === c.name ? c : x));
+      for (const r of rows) if (r[c.name] != null) r[c.name] = String(r[c.name]);
+    }
     node.state.badge = made ? `+${made}列` : "";
     return { Data: { ...d, columns, rows } };
   },

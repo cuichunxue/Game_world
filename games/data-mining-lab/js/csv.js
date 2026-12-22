@@ -60,7 +60,7 @@ function splitCount(line, d) {
   return n;
 }
 
-const Z2H = (s) => s.replace(/[０-９．，－＋％]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−ー]/g, (c, i) => (i === 0 ? "-" : c));
+const Z2H = (s) => (!/[^\x00-\x7f]/.test(s) ? s : s.replace(/[０-９．，－＋％]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−ー]/g, (c, i) => (i === 0 ? "-" : c)));
 /** 文字列 → 数値（数値でなければ NaN）。¥・円・%・桁区切り・全角数字に対応 */
 export function parseNum(raw) {
   if (typeof raw === "number") return raw;
@@ -76,7 +76,7 @@ export function parseNum(raw) {
   return neg ? -v : v;
 }
 
-const DATE_RE = /^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
+const DATE_RE = /^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?(?:[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 /** 日付らしい文字列を YYYY-MM-DD（時刻があれば YYYY-MM-DD HH:MM）にそろえる。日付でなければ null */
 export function normDate(raw) {
   const m = DATE_RE.exec(String(raw).trim());
@@ -91,7 +91,7 @@ export function normDate(raw) {
 }
 
 // 識別子（コード・番号）とみなす列名。数値の大小に意味がないので、カテゴリとして扱い、モデルには使わない
-const ID_RE = [/(?<![a-z])(id|no|code)\.?$/i, /^(id|no)([_\s-]|$)/i, /(番号|コード|ＩＤ)$/];
+const ID_RE = [/(?<![a-z])(id|no|code)\.?$/i, /^id([_\s-]|$)/i, /^no([_\s-]*\d*)\.?$/i, /(番号|コード|ＩＤ)$/];
 const ID_NAME = { test: (n) => ID_RE.some((r) => r.test(n.trim())) };
 /** 先頭が 0 の整数（郵便番号・社員番号「007」など）や 16 桁以上の数字（カード番号など）は、数値にすると情報が壊れる */
 const isCodeLike = (s) => { const t = Z2H(s); return /^0\d+$/.test(t) || /^\d{16,}$/.test(t); };
@@ -99,6 +99,8 @@ const isCodeLike = (s) => { const t = Z2H(s); return /^0\d+$/.test(t) || /^\d{16
 /* ---------- Excel の表にありがちな「データではない行」を取り除く ---------- */
 const TOTAL_RE = /^(合計|総計|総合計|小計|累計|total|grandtotal|subtotal)$/i; // どの列にあっても合計行のしるし（空欄を伴うとき）
 const TOTAL_HEAD_RE = /^(合計|総計|総合計|小計|累計|計|平均|total|grandtotal|subtotal|sum|average)$/i; // 行の先頭にあるとき
+/** いちばん長い行のセルの数（Math.max(...行) は 10 万行を超えると落ちるので使わない） */
+const widthOf = (rows) => rows.reduce((a, r) => Math.max(a, r.length), 0);
 const filled = (r) => r.reduce((a, s) => a + (String(s ?? "").trim() !== ""), 0);
 /** セルの配列から、表題行（見出しより上）・合計行・空行を除く。何を除いたかも返す */
 export function cleanCells(cells, header = true) {
@@ -110,10 +112,12 @@ export function cleanCells(cells, header = true) {
     const need = Math.max(2, usual / 2);
     const h = cells.findIndex((r) => filled(r) >= need);
     // 見出しらしい行（数値や日付を含まない）が見つかったときだけ、その上を表題とみなす
-    const isHead = h > 0 && h <= 10 && cells[h].every((s) => { const t = String(s ?? "").trim(); return !t || (!Number.isFinite(parseNum(t)) && !normDate(t)); });
+    // 左上だけが空欄の見出し（行番号つきの表・クロス集計）は、表題ではなく見出し
+    const corner = cells[0].length > 1 && !String(cells[0][0] ?? "").trim() && filled(cells[0]) === cells[0].length - 1;
+    const isHead = !corner && h > 0 && h <= 10 && cells[h].every((s) => { const t = String(s ?? "").trim(); return !t || (!Number.isFinite(parseNum(t)) && !normDate(t)); });
     if (isHead && usual >= 2) { removed.top = cells.slice(0, h).map((r) => r.map((s) => String(s ?? "").trim()).filter(Boolean).join(" ")); rows = cells.slice(h); }
   }
-  const head = header ? rows.slice(0, 1) : [], width = Math.max(...rows.map((r) => r.length));
+  const head = header ? rows.slice(0, 1) : [], width = widthOf(rows);
   const data = header ? rows.slice(1) : rows;
   const flat = (s) => String(s ?? "").replace(/[\s　]/g, "");
   const headOf = (r) => String(r.find((s) => String(s ?? "").trim() !== "") ?? "").trim();
@@ -150,17 +154,26 @@ export function removedText(m) {
   return [m.top.length && `見出しより上の ${m.top.length}行${top.length ? `（${cut(top[0])}）` : ""}`, m.totals.length && `合計の行 ${m.totals.length}行（${cut(m.totals[0])}${m.totals.length > 1 ? " など" : ""}）`, m.blank && `空の行 ${m.blank}行`].filter(Boolean).join("、");
 }
 
+/** 1 行目がすべて数値＝見出しではなくデータらしい（年だけが並ぶ見出し「2019, 2020, …」は除く） */
+export function looksHeaderless(cells) {
+  const v = (cells[0] || []).map(parseNum);
+  return cells.length > 1 && v.length > 1 && v.every(Number.isFinite) && !v.every((x) => Number.isInteger(x) && x >= 1900 && x <= 2100);
+}
+
 /** 型を推定してデータ形式 {columns, rows} に変換 */
 export function toTable(cells, header = true) {
   if (!cells.length) throw new DataError("ファイルが空です。");
-  const width = Math.max(...cells.map((r) => r.length));
+  const width = widthOf(cells);
   let names = header ? cells[0].map((s, i) => s.trim() || `列${i + 1}`) : Array.from({ length: width }, (_, i) => `列${i + 1}`);
   while (names.length < width) names.push(`列${names.length + 1}`);
   const seen = {};
   names = names.map((n) => ((seen[n] = (seen[n] || 0) + 1) > 1 ? `${n}_${seen[n]}` : n));
   const body = header ? cells.slice(1) : cells;
   if (!body.length) throw new DataError("データの行がありません（見出し行だけです）。");
+  // 見出しが空の先頭列に 0 か 1 からの連番があるとき（pandas や R の書き出し）は、行番号なので分析に使わない
+  const rowNo = header && !String(cells[0][0] ?? "").trim() && width > 1 && body.length > 1 && [0, 1].some((s) => body.every((r, i) => (r[0] ?? "").trim() === String(i + s)));
   const columns = names.map((name, j) => {
+    if (j === 0 && rowNo) return { name, type: "cat", values: body.map((r) => r[0].trim()), ignore: true };
     let num = true, date = true, any = false;
     const uniq = new Set();
     for (const r of body) {
@@ -192,12 +205,29 @@ export function toTable(cells, header = true) {
   return { columns, rows };
 }
 
-const TARGET_NAMES = ["target", "label", "class", "y", "species", "survived", "種類", "クラス", "生存", "正解", "目的変数"];
+const TARGET_NAMES = ["目的変数", "target", "label", "survived", "生存", "正解", "species", "種類", "y", "class", "クラス"] // 前にあるものほど優先;
 export function guessTarget(columns) {
-  const c = columns.find((c) => TARGET_NAMES.includes(c.name.toLowerCase()));
-  if (c) return c.name;
+  for (const n of TARGET_NAMES) { const c = columns.find((x) => x.name.toLowerCase() === n && !x.ignore); if (c) return c.name; }
   const last = columns[columns.length - 1];
   return last && last.type === "cat" && !last.ignore && last.values.length <= 10 ? last.name : "";
+}
+
+/** 当てたい列が 0/1 だけの数値なら、カテゴリ（flag 付き）に変えて分類として扱う。集計などでは flagAsNum で数値に戻して使う */
+export function flagTarget(d) {
+  const c = d.columns.find((x) => x.name === d.target);
+  if (c?.type !== "num") return d;
+  const seen = new Set();
+  for (const r of d.rows) { const v = r[c.name]; if (v == null) continue; if (v !== 0 && v !== 1) return d; seen.add(v); }
+  if (seen.size < 2) return d;
+  return { ...d, columns: d.columns.map((x) => (x === c ? { name: c.name, type: "cat", values: ["0", "1"], flag: true } : x)), rows: d.rows.map((r) => (r[c.name] == null ? r : { ...r, [c.name]: String(r[c.name]) })) };
+}
+const numView = new WeakMap();
+/** flagTarget で分類にした 0/1 の列を、数値として見る（平均＝割合、合計＝件数。同じデータには同じ結果を返す） */
+export function flagAsNum(d) {
+  const fs = d?.columns.filter((c) => c.flag && c.type === "cat") || [];
+  if (!fs.length) return d;
+  if (!numView.has(d)) numView.set(d, { ...d, columns: d.columns.map((c) => (fs.includes(c) ? { name: c.name, type: "num", flag: true } : c)), rows: d.rows.map((r) => { const o = { ...r }; for (const c of fs) o[c.name] = r[c.name] == null ? null : parseNum(r[c.name]); return o; }) });
+  return numView.get(d);
 }
 
 /* ---------- 書き出し ---------- */

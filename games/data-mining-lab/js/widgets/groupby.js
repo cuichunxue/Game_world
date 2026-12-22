@@ -1,5 +1,6 @@
 // widgets/groupby.js — 集計：グループごとの件数・合計・平均など（グループ集計）と、行×列のクロス集計（ピボット）
 // 集計表の行をクリックすると、その行のもとになったデータが他のビューで光る（連動）
+import { flagAsNum } from "../csv.js";
 import { register, UserError } from "../registry.js";
 import { h, esc, fmt } from "../util.js";
 import { groupBy, pivot, AGGS } from "../agg.js";
@@ -19,7 +20,7 @@ register({
   params: { mode: "group", keys: [], specs: [{ col: "", fn: "count" }], rowKey: "", colKey: "", valCol: "", valFn: "count", totals: true },
   panelSize: [780, 520],
   run(inp, p, node) {
-    const d = inp.Data;
+    const d = flagAsNum(inp.Data);
     const has = (c) => d.columns.some((x) => x.name === c);
     let t;
     if (p.mode === "pivot") {
@@ -40,7 +41,7 @@ register({
     const base = idBase(node);
     const rows = t.rows.map((r, i) => ({ ...r, _id: base + i }));
     node.state.badge = `${rows.length}行`;
-    return { Data: { name: `${d.name || "データ"}の集計`, columns: t.columns, rows, target: null, aggregated: true }, Selection: selectionOut(node, d) };
+    return { Data: { name: `${d.name || "データ"}の集計`, columns: t.columns, rows, target: null, aggregated: true }, Selection: selectionOut(node, inp.Data) };
   },
   renderPanel(el, api) {
     const { controls, view } = layout(el, { wide: true });
@@ -52,7 +53,7 @@ register({
     let table = null, lastCols = "";
 
     function buildForm() {
-      const d = api.inputs.Data;
+      const d = flagAsNum(api.inputs.Data);
       form.innerHTML = "";
       if (!d) return;
       const P = api.params, names = d.columns.map((c) => c.name), typeOf = (c) => d.columns.find((x) => x.name === c)?.type;
@@ -93,7 +94,7 @@ register({
 
     return {
       update() {
-        const d = api.inputs.Data, out = api.outputs.Data;
+        const d = flagAsNum(api.inputs.Data), out = api.outputs.Data;
         const sig = d ? d.columns.map((c) => c.name + c.type).join() + JSON.stringify(api.params) : "";
         if (sig !== lastCols) { lastCols = sig; buildForm(); }
         if (!d || !out) { table?.destroy(); table = null; box.innerHTML = ""; emptyView(box, api.node.message || undefined); hint.textContent = ""; return; }
@@ -103,7 +104,7 @@ register({
             nodeId: api.node.id,
             onSelect: (ids, e) => {
               const set = new Set(ids || []), src = [];
-              for (const r of api.outputs.Data.rows) if (set.has(r._id)) src.push(...r._src);
+              for (const r of api.outputs.Data.rows) if (set.has(r._id)) for (const id of r._src) src.push(id);
               api.selectRows(src.length ? src : null, e, api.inputs.Data);
             },
           });

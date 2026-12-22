@@ -30,21 +30,28 @@ export function quantile(sorted, q) {
 }
 export function median(a) { return quantile([...a].sort((x, y) => x - y), 0.5); }
 
+/** 列を数値の配列に（数値でない・欠損は NaN） */
+export function columnOf(rows, col) {
+  const out = new Float64Array(rows.length);
+  for (let i = 0; i < rows.length; i++) { const v = rows[i][col]; out[i] = isNum(v) ? v : NaN; }
+  return out;
+}
 /** ペアごとに欠損を除いたピアソン相関（平均を先に引く2パス計算：大きな値でも桁落ちしない） */
-export function pearson(rows, a, b) {
+export function pearsonOf(X, Y) {
   let n = 0, sa = 0, sb = 0;
-  for (const r of rows) { const x = r[a], y = r[b]; if (!isNum(x) || !isNum(y)) continue; n++; sa += x; sb += y; }
+  for (let i = 0; i < X.length; i++) { const x = X[i], y = Y[i]; if (x !== x || y !== y) continue; n++; sa += x; sb += y; }
   if (n < 3) return NaN;
   const ma = sa / n, mb = sb / n;
   let cov = 0, va = 0, vb = 0;
-  for (const r of rows) {
-    const x = r[a], y = r[b];
-    if (!isNum(x) || !isNum(y)) continue;
+  for (let i = 0; i < X.length; i++) {
+    const x = X[i], y = Y[i];
+    if (x !== x || y !== y) continue;
     const dx = x - ma, dy = y - mb;
     cov += dx * dy; va += dx * dx; vb += dy * dy;
   }
   return va > 0 && vb > 0 ? Math.max(-1, Math.min(1, cov / Math.sqrt(va * vb))) : NaN;
 }
+export const pearson = (rows, a, b) => pearsonOf(columnOf(rows, a), columnOf(rows, b));
 
 export function extent(a) {
   let lo = Infinity, hi = -Infinity;

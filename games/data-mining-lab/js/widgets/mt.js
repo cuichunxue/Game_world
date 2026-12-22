@@ -155,8 +155,8 @@ register({
       g.clearRect(0, 0, W, H);
       const L = 52, R = 12, T = 10, B = 26;
       const n = m.md.length;
-      const lo = Math.log10(Math.max(0.01, Math.min(...m.md.filter((v) => v > 0), m.thr) * 0.8));
-      const hi = Math.log10(Math.max(...m.md, m.thr) * 1.25);
+      const lo = Math.log10(Math.max(0.01, m.md.reduce((a, v) => (v > 0 && v < a ? v : a), m.thr) * 0.8));
+      const hi = Math.log10(m.md.reduce((a, v) => (v > a ? v : a), m.thr) * 1.25);
       const X = (i) => L + (n <= 1 ? 0 : (i / (n - 1)) * (W - L - R));
       const Y = (v) => T + (1 - (Math.log10(Math.max(v, 1e-3)) - lo) / (hi - lo)) * (H - T - B);
       const ink = css("--ink"), sub = css("--sub"), grid = css("--grid");

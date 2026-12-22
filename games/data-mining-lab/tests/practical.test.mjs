@@ -110,3 +110,49 @@ test("レポート：差がない・目的変数がないデータでも作れ�
   const r = buildReport({ ...factory(true), target: null });
   assert.deepEqual([r.title, r.conclusion, r.evidence.length], ["データ分析レポート", "", 0]);
 });
+
+/* ---------- 公開データでの検証（2026-12）で見つかった不具合 ---------- */
+test("15 万行でも読み込める（行数ぶんの引数を一度に渡さない）", () => {
+  const cells = [["a", "b"], ...Array.from({ length: 150000 }, (_, i) => [String(i % 7), "x"])];
+  assert.equal(toTable(cleanCells(cells).rows).rows.length, 150000);
+});
+test("見出しのない行番号の列は分析に使わない。左上が空の表の見出しは表題とみなさない", async () => {
+  const t = toTable(cleanCells(parseCSV(",x\n0,5\n1,7\n2,6").rows).rows);
+  assert.deepEqual(t.columns.map((c) => [c.name, c.type, !!c.ignore]), [["列1", "cat", true], ["x", "num", false]]);
+  assert.equal(toTable(parseCSV(",x\n5,5\n9,7").rows).columns[0].type, "num");
+});
+test("列名：「No rearrest」は番号の列ではない。目的変数は survived を class より優先", () => {
+  const t = toTable(parseCSV("No rearrest,No.,class,survived\n5,1,1st,yes\n7,2,2nd,no").rows);
+  assert.deepEqual(t.columns.map((c) => c.type), ["num", "cat", "cat", "cat"]);
+  assert.equal(guessTarget(t.columns), "survived");
+});
+test("ISO 形式の日時（Z・時差つき）を日付として読む", async () => {
+  const { normDate } = await import("../js/csv.js");
+  assert.equal(normDate("2013-01-01T05:00:00Z"), "2013-01-01 05:00");
+  assert.equal(normDate("2013-01-01 05:00:00.123+09:00"), "2013-01-01 05:00");
+});
+test("見出しのない表に気づく（年だけの見出しは除く）", async () => {
+  const { looksHeaderless } = await import("../js/csv.js");
+  const f = (t) => looksHeaderless(parseCSV(t).rows);
+  assert.deepEqual([f("0.4,0.3\n0.5,0.2"), f("2019,2020\n5,6"), f("a,1\n5,6"), f(",1\n5,6")], [true, false, false, false]);
+});
+test("0/1 の目的変数は分類として扱い、集計では平均＝割合として使える", async () => {
+  const { flagTarget, flagAsNum } = await import("../js/csv.js");
+  const mk = (v) => ({ target: "y", columns: [{ name: "y", type: "num" }], rows: v.map((y, i) => ({ _id: i, y })) });
+  const d = flagTarget(mk([0, 1, 1, null]));
+  assert.deepEqual([d.columns[0].type, d.rows.map((r) => r.y)], ["cat", ["0", "1", "1", null]]);
+  assert.deepEqual(flagAsNum(d).rows.map((r) => r.y), [0, 1, 1, null]);
+  assert.equal(flagAsNum(d), flagAsNum(d));
+  for (const v of [[0, 1, 2], [1, 1], [0.5, 1]]) assert.equal(flagTarget(mk(v)).columns[0].type, "num");
+});
+test("気づき：0/1 やほとんど同じ値の列を、外れ値と言わない", () => {
+  const rows = Array.from({ length: 200 }, (_, i) => ({ _id: i, f: i % 10 ? 0 : 1, g: i % 20 ? 5 : i }));
+  assert.ok(!analyze({ target: null, columns: [{ name: "f", type: "num" }, { name: "g", type: "num" }], rows }).some((x) => /外れ値/.test(x.text)));
+});
+test("kNN：同じ距離の行が多い表でも、行の並び順で答えが変わらない", async () => {
+  const { fitKNN } = await import("../js/ml/knn.js");
+  const rows = Array.from({ length: 100 }, (_, i) => ({ s: i % 2 ? "男" : "女", y: i % 2 ? (i < 80 ? "no" : "yes") : i < 20 ? "no" : "yes" }));
+  const go = (rs) => { const m = fitKNN({ rows: rs, columns: [{ name: "s", type: "cat", values: ["女", "男"] }], features: ["s"], target: "y", task: "classification", params: { k: 5 }, classes: ["no", "yes"] }); return ["男", "女"].map((s) => m.predict({ s }).probs[1].toFixed(6)); };
+  assert.deepEqual(go(rows), ["0.200000", "0.800000"]);
+  assert.deepEqual(go([...rows].reverse()), go(rows));
+});

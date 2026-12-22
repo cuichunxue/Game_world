@@ -1,5 +1,6 @@
 // widgets/barchart.js — 棒・折れ線グラフ：カテゴリや年月ごとに件数・合計・平均などを集計して描く
 // 棒をクリックするとその行が選ばれ、他のビューで光る（LK）。系列（色分け）・積み上げ・並べ替え・上位 N 件に対応
+import { flagAsNum } from "../csv.js";
 import { register } from "../registry.js";
 import { h, esc, rafThrottle } from "../util.js";
 import { AGGS } from "../agg.js";
@@ -49,7 +50,7 @@ register({
       return p;
     };
     function draw() {
-      const d = api.inputs.Data;
+      const d = flagAsNum(api.inputs.Data);
       if (!d) { last = null; return emptyView(box); }
       const p = resolve(d);
       const rows = viewRows(d.rows, api.node.id);
