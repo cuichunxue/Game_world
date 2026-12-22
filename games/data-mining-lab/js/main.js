@@ -40,7 +40,6 @@ import { $, h, esc, fmt, toast, lsGet, lsSet, download, debounce, shapeSVG, pal 
 import { numValues, mean } from "./ml/stats.js";
 import { startTour } from "./tour.js";
 import { openReport } from "./reportui.js";
-import { removedText } from "./csv.js";
 import { connectNew, readDropped, buildCSV, shareState, encodeState, decodeState } from "./assist.js";
 import { glossaryList } from "./glossary.js";
 
@@ -133,9 +132,9 @@ function openImported({ file, table, insights }) {
 function importedToast(file, lead) {
   setTimeout(() => {
     if (file.status === "error") return toast(file.message, { type: "error" });
-    const n = file.outputs?.Data?.rows.length ?? 0, cut = removedText(file.state.removed);
+    const n = file.outputs?.Data?.rows.length ?? 0, did = file.state.tidy || [];
     if (file.state.noHead) return toast(`${lead}を読み込みましたが、1行目が数値だけです。見出しのない表なら、File のパネルで「1行目もデータとして読む」を押してください。`, { type: "warn", ms: 9000 });
-    toast(`${lead}（${n.toLocaleString()}行）を読み込みました。${cut ? `${cut}は除いています（File のパネルで元に戻せます）。` : "翌月のデータは File のパネルに貼り付け直すと、同じ分析で計算し直せます。"}`, { ms: cut ? 8000 : 5200 });
+    toast(`${lead}（${n.toLocaleString()}行）を読み込みました。${did.length ? `${did[0]}${did.length > 1 ? `ほか ${did.length - 1}件の調整をしました。` : ""}内容の確認と、元のまま読む切り替えは File のパネルでできます。` : "翌月のデータは File のパネルに貼り付け直すと、同じ分析で計算し直せます。"}`, { ms: did.length ? 8000 : 5200 });
   }, 120);
 }
 const pasteName = () => `貼り付け ${new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}`;

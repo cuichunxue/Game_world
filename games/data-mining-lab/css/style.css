@@ -641,3 +641,5 @@ i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margi
   .rp-body { display: block; overflow: auto; } .rp-side { overflow: visible; }
   .rp-view { height: 80vh; border-left: 0; border-top: 1px solid var(--line); }
 }
+.tidy ul { margin: 4px 0 6px; padding-left: 1.3em; }
+.tidy li { margin: 2px 0; }

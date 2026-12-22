@@ -21,7 +21,7 @@ export function buildReport(d, src = {}) {
   else if (d.target) conclusion = `「${subject}」とはっきり関係する列は、1列ずつ見た範囲では見つかりませんでした。`;
   else conclusion = "";
   const notes = [];
-  if (src.removed) notes.push(`${src.removed}を除いて集計しています。`);
+  if (src.tidy?.length) notes.push(...src.tidy);
   if (src.edits) notes.push(`読み込んだ後に、${src.edits.toLocaleString()}行のセルを手で修正しています。`);
   const miss = d.columns.map((c) => [c.name, d.rows.reduce((a, r) => a + (r[c.name] == null), 0)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
   if (miss.length) notes.push(`値のないセルがあります：${miss.slice(0, 4).map(([n, k]) => `${n} ${k.toLocaleString()}件`).join("、")}${miss.length > 4 ? ` ほか ${miss.length - 4}列` : ""}。`);

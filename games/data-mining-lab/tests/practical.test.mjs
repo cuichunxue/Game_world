@@ -94,7 +94,7 @@ test("レポート：結論・期間・根拠を自動で組み、元データ�
   const d = factory(true);
   d.columns.push({ name: "日付", type: "cat", date: true, ignore: true, values: ["2026-03-01", "2026-03-28"] }, { name: "氏名", type: "cat", ignore: true, values: [] });
   d.rows.forEach((r, i) => { r["日付"] = i % 2 ? "2026-03-28" : "2026-03-01"; r["氏名"] = i === 3 ? null : `秘密${i}さん`; });
-  const r = buildReport(d, { fileName: "<b>3月.csv", total: 700, removed: "合計の行 1行（合計）", edits: 2 });
+  const r = buildReport(d, { fileName: "<b>3月.csv", total: 700, tidy: ["合計の行 1行（合計）を除きました。"], edits: 2 });
   assert.equal(r.title, "「判定＝NG」の要因分析");
   assert.match(r.conclusion, /次の 2点です[\s\S]*・ライン：B の割合が/);
   assert.deepEqual(r.meta.find((x) => x[0] === "期間"), ["期間", "2026-03-01 〜 2026-03-28"]);

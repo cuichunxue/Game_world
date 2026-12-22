@@ -2,7 +2,6 @@
 import { engine } from "./engine.js";
 import { store, bus } from "./store.js";
 import { h, esc, fmt, pct, download, isDark } from "./util.js";
-import { removedText } from "./csv.js";
 import { AGGS } from "./agg.js";
 import { baseline } from "./ml/common.js";
 import { renderBoxPlot } from "./charts/boxplot.js";
@@ -24,7 +23,7 @@ function pickData(charts) {
   let src = srcNode || engine.upstreamOf(node.id, "Data")[0]?.node;
   for (let i = 0; src && !src.def.source && i < 50; i++) src = engine.upstreamOf(src.id)[0]?.node;
   const raw = src?.outputs?.Data, lo = (src?.num ?? 0) * 1e7;
-  return { d, src: { fileName: src?.params.fileName, total: raw?.rows.length, removed: removedText(src?.state.removed), edits: src ? Object.keys(store.edits).filter((id) => +id >= lo && +id < lo + 1e7).length : 0 } };
+  return { d, src: { fileName: src?.params.fileName, total: raw?.rows.length, tidy: src?.state.tidy, edits: src ? Object.keys(store.edits).filter((id) => +id >= lo && +id < lo + 1e7).length : 0 } };
 }
 
 function scoreTable(pr) {
