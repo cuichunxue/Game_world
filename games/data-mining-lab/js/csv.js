@@ -96,6 +96,60 @@ const ID_NAME = { test: (n) => ID_RE.some((r) => r.test(n.trim())) };
 /** 先頭が 0 の整数（郵便番号・社員番号「007」など）や 16 桁以上の数字（カード番号など）は、数値にすると情報が壊れる */
 const isCodeLike = (s) => { const t = Z2H(s); return /^0\d+$/.test(t) || /^\d{16,}$/.test(t); };
 
+/* ---------- Excel の表にありがちな「データではない行」を取り除く ---------- */
+const TOTAL_RE = /^(合計|総計|総合計|小計|累計|total|grandtotal|subtotal)$/i; // どの列にあっても合計行のしるし（空欄を伴うとき）
+const TOTAL_HEAD_RE = /^(合計|総計|総合計|小計|累計|計|平均|total|grandtotal|subtotal|sum|average)$/i; // 行の先頭にあるとき
+const filled = (r) => r.reduce((a, s) => a + (String(s ?? "").trim() !== ""), 0);
+/** セルの配列から、表題行（見出しより上）・合計行・空行を除く。何を除いたかも返す */
+export function cleanCells(cells, header = true) {
+  const removed = { top: [], totals: [], blank: 0 };
+  let rows = cells;
+  if (header && cells.length > 2) {
+    const counts = cells.slice(0, 200).map(filled).filter((n) => n).sort((a, b) => a - b);
+    const usual = counts[Math.floor(counts.length / 2)] || 0; // ふつうの行で埋まっているセルの数
+    const need = Math.max(2, usual / 2);
+    const h = cells.findIndex((r) => filled(r) >= need);
+    // 見出しらしい行（数値や日付を含まない）が見つかったときだけ、その上を表題とみなす
+    const isHead = h > 0 && h <= 10 && cells[h].every((s) => { const t = String(s ?? "").trim(); return !t || (!Number.isFinite(parseNum(t)) && !normDate(t)); });
+    if (isHead && usual >= 2) { removed.top = cells.slice(0, h).map((r) => r.map((s) => String(s ?? "").trim()).filter(Boolean).join(" ")); rows = cells.slice(h); }
+  }
+  const head = header ? rows.slice(0, 1) : [], width = Math.max(...rows.map((r) => r.length));
+  const data = header ? rows.slice(1) : rows;
+  const flat = (s) => String(s ?? "").replace(/[\s　]/g, "");
+  const headOf = (r) => String(r.find((s) => String(s ?? "").trim() !== "") ?? "").trim();
+  const seen = new Map(); // 行の先頭の語が何回出てくるか（くり返し出てくる語は、合計ではなく分類の名前とみなす）
+  for (const r of data) { const k = headOf(r); seen.set(k, (seen.get(k) || 0) + 1); }
+  const isTotal = (r, n) => {
+    if (!r.some((s) => { const t = String(s ?? "").trim(); return t && Number.isFinite(parseNum(t)); })) return false;
+    const k = headOf(r), once = seen.get(k) === 1, gap = n < width;
+    if (TOTAL_HEAD_RE.test(flat(k)) && once) return true; // 「合計 | 6 | 9」
+    if (once && /[\s　](小計|合計|集計)$/.test(k)) return true; // 「A 小計」「A 集計」
+    if (once && gap && /(小計|合計|総計)$/.test(k)) return true; // 「A小計 | （空） | 9」
+    return gap && r.some((s) => TOTAL_RE.test(flat(s))); // 「A | 小計 | （空） | 9」
+  };
+  const body = [], totals = [];
+  let blank = 0;
+  for (const r of data) {
+    const n = filled(r);
+    if (!n && width > 1) blank++;
+    else (isTotal(r, n) ? totals : body).push(r);
+  }
+  // 多すぎるときは「合計」という名前の分類とみなして残す
+  const drop = totals.length && totals.length <= Math.max(1, data.length * 0.3) && body.length > 0;
+  removed.blank = blank;
+  if (drop) removed.totals = totals.map(headOf);
+  const out = drop ? body : data.filter((r) => filled(r) || width <= 1);
+  if (!removed.top.length && !removed.totals.length && !blank) return { rows: cells, removed: null };
+  return { rows: [...head, ...out], removed };
+}
+/** 除いた行の説明文 */
+export function removedText(m) {
+  if (!m) return "";
+  const cut = (s) => (s.length > 20 ? s.slice(0, 20) + "…" : s);
+  const top = m.top.filter(Boolean);
+  return [m.top.length && `見出しより上の ${m.top.length}行${top.length ? `（${cut(top[0])}）` : ""}`, m.totals.length && `合計の行 ${m.totals.length}行（${cut(m.totals[0])}${m.totals.length > 1 ? " など" : ""}）`, m.blank && `空の行 ${m.blank}行`].filter(Boolean).join("、");
+}
+
 /** 型を推定してデータ形式 {columns, rows} に変換 */
 export function toTable(cells, header = true) {
   if (!cells.length) throw new DataError("ファイルが空です。");

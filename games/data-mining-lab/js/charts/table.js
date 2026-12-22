@@ -40,7 +40,7 @@ export function createTable(el, { nodeId, onSelect, onEdit, onFilter, canEdit = 
   const scroll = h("div", { class: "tbl-scroll", tabindex: "0", role: "grid", "aria-label": "データテーブル" }, h("div", { class: "tbl-sticky" }, head, frow), body);
   el.append(h("div", { class: "tbl" }, h("div", { class: "tbl-bar" }, search, fbtn, onlySel, count), scroll));
 
-  let data = null, cols = [], view = [], sort = null, filters = {}, subset = null, lastKey = "", template = "";
+  let data = null, cols = [], view = [], sort = null, filters = {}, subset = null, lastKey = "", lastRows = null, template = "";
 
   function setData(d, opts = {}) {
     const changedCols = !data || d.columns !== data.columns;
@@ -93,8 +93,8 @@ export function createTable(el, { nodeId, onSelect, onEdit, onFilter, canEdit = 
     // LK-03 絞り込みを他のビューに伝える（条件が変わったときだけ）
     const active = q || Object.values(filters).some((v) => v.trim());
     const key = active ? `${q}|${JSON.stringify(filters)}|${data.rows.length}` : "";
-    if (key !== lastKey) {
-      lastKey = key;
+    if (key !== lastKey || (active && data.rows !== lastRows)) { // 同じ条件でも、データが入れ替わったら伝え直す
+      lastKey = key; lastRows = data.rows;
       const label = [q && `「${q}」を含む`, ...Object.entries(filters).filter(([, v]) => v.trim()).map(([k, v]) => `${k} ${v}`)].filter(Boolean).join("・");
       onFilter?.(active ? view.map((r) => r._id) : null, `表の絞り込み：${label}`);
     }

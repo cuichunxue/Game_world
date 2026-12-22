@@ -110,7 +110,7 @@ export function openPanel(node, pos) {
     h("footer", { class: "pn-next", hidden: true }));
   layer.append(win);
   const size = def.panelSize || [560, 420];
-  const W = Math.min(size[0], innerWidth - 24), H = Math.min(size[1], innerHeight - 90);
+  const W = Math.min(pos?.w || size[0], innerWidth - 24), H = Math.min(pos?.h || size[1], innerHeight - 90);
   win.style.width = W + "px"; win.style.height = H + "px";
   const el = document.querySelector(`.node[data-id="${node.id}"]`)?.getBoundingClientRect();
   let x = el ? el.right + 24 : 260 + cascade * 26, y = el ? el.top - 40 : 80 + cascade * 26;
@@ -120,7 +120,7 @@ export function openPanel(node, pos) {
   y = Math.max(64, Math.min(innerHeight - H - 8, y));
   if (pos) { x = pos.x; y = pos.y; }
   // 既存のパネルとぴったり重ならないようにずらす
-  for (let i = 0; i < 8 && [...panels.values()].some((p) => Math.abs(p.win.offsetLeft - x) < 40 && Math.abs(p.win.offsetTop - y) < 40); i++) { x = Math.max(8, Math.min(innerWidth - W - 8, x - 32)); y = Math.min(innerHeight - 60, y + 32); }
+  for (let i = 0; !pos && i < 8 && [...panels.values()].some((p) => Math.abs(p.win.offsetLeft - x) < 40 && Math.abs(p.win.offsetTop - y) < 40); i++) { x = Math.max(8, Math.min(innerWidth - W - 8, x - 32)); y = Math.min(innerHeight - 60, y + 32); }
   cascade = (cascade + 1) % 6;
   win.style.left = x + "px"; win.style.top = y + "px";
   focus(win);

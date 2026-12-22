@@ -7,13 +7,13 @@ import { decodeCSV } from "./csv.js";
 
 /** ウィジェットごとの「次のおすすめ」 */
 const DATA_NEXT = [
-  { type: "table", why: "表で中身を見る" },
+  { type: "insights", why: "目立つ差を自動で探す" },
   { type: "groupby", why: "グループごとに集計する" },
   { type: "barchart", why: "棒グラフにする" },
+  { type: "tree", why: "差が出る条件の組み合わせを探す", needTarget: true },
   { type: "scatter", why: "2つの列の関係を見る" },
-  { type: "rf", why: "予測モデルを作る", needTarget: true },
   { type: "distributions", why: "値の分布を見る" },
-  { type: "insights", why: "気づきを自動で探す" },
+  { type: "table", why: "表で中身を見る" },
 ];
 const VIZ_NEXT = [{ type: "table", why: "選んだ行だけを表に出す", toPort: "Data" }];
 export const SUGGEST = {
@@ -84,11 +84,11 @@ export function buildCSV({ buf, text, encoding, name }, at) {
   const f = engine.addNode("file", at.x, at.y, { $text: text, fileName: name, encoding }, { silent: true });
   f.state.buf = buf;
   const t = engine.addNode("table", at.x + 170, at.y - 60, {}, { silent: true });
-  const d = engine.addNode("distributions", at.x + 170, at.y + 70, {}, { silent: true });
+  const d = engine.addNode("insights", at.x + 170, at.y + 70, {}, { silent: true });
   engine.addLink(f.id, "Data", t.id, "Data", { silent: true });
   engine.addLink(f.id, "Data", d.id, "Data", { silent: true });
   engine.commit();
-  return { file: f, table: t };
+  return { file: f, table: t, insights: d };
 }
 
 /* ---------- リンク共有 ---------- */

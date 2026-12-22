@@ -1,8 +1,9 @@
 // engine.js — ワークフローの実行・再計算・取り消し
 // WF-05 上流が変わったら下流を自動で再計算 / WF-08 状態表示 / WF-09・10 保存 / WF-11 取り消し・やり直し
 import { getDef, canConnect } from "./registry.js";
-import { bus, store } from "./store.js";
+import { bus, store, clearSelection, clearFilter } from "./store.js";
 import { runCV, runTask } from "./ml/remote.js";
+import { textSig } from "./util.js";
 
 const nodes = new Map();
 let links = [];
@@ -18,7 +19,7 @@ function cloneParams(p) {
   for (const [k, v] of Object.entries(p || {})) o[k] = k.startsWith("$") ? v : clone(v); // $付きは大きな値（CSV本文）なので参照で持つ
   return o;
 }
-const paramKey = (p) => JSON.stringify(p, (k, v) => (k.startsWith("$") ? (v ? `#${String(v).length}` : v) : v));
+const paramKey = (p) => JSON.stringify(p, (k, v) => (k.startsWith("$") ? (v ? `#${textSig(String(v))}` : v) : v));
 
 /* ---------- ノード・接続 ---------- */
 function addNode(type, x, y, params = {}, { id, silent } = {}) {
@@ -214,6 +215,36 @@ async function runDirty() {
   bus.emit("engine:idle");
 }
 
+/**
+ * 元データの中身が入れ替わったとき（貼り直し・読み直し・取り消し）に、前のデータの「行」に付いていた情報を引き継がないようにする。
+ * 行 ID は「何行目か」で決まるため、そのままだと先月の手直しや選択が、翌月の同じ行に付いてしまう。
+ * セルの編集値は元のデータの印（sig）ごとに取っておき、取り消しで戻したときは編集値も戻す。
+ */
+function sourceChanged(node, sig) {
+  const prev = node.state.dataSig;
+  node.state.dataSig = sig;
+  if (prev === undefined || prev === sig) return false;
+  const lo = node.num * 1e7, hi = lo + 1e7, mine = (id) => +id >= lo && +id < hi, old = {};
+  for (const id of Object.keys(store.edits)) if (mine(id)) { old[id] = store.edits[id]; delete store.edits[id]; }
+  const stash = (node.state.editStash ||= {});
+  stash[prev] = old;
+  Object.assign(store.edits, stash[sig] || {});
+  const below = [node.id], seen = new Set();
+  while (below.length) {
+    const id = below.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    nodes.get(id).state.sel = null;
+    for (const l of links) if (l.from === id) below.push(l.to);
+  }
+  if ([...store.selected].some(mine)) clearSelection();
+  if (store.filter && [...store.filter.ids].some(mine)) clearFilter();
+  const keep = store.groups.filter((g) => ![...g.ids].some(mine));
+  if (keep.length !== store.groups.length) { store.groups.splice(0, store.groups.length, ...keep); bus.emit("groups"); }
+  bus.emit("changed"); // 編集値の入れ替えも自動保存に反映する
+  return true;
+}
+
 /* ---------- 保存・取り消し ---------- */
 function snapshot() {
   return {
@@ -285,9 +316,10 @@ function serialize() {
 }
 function load(state, { resetHistory = false } = {}) {
   store.edits = state.edits && typeof state.edits === "object" ? state.edits : {};
+  clearSelection(); clearFilter();
   engine.loading = true; // 読み込み中の追加は「自分で置いた」扱いにしない
   try { applyState(state); } finally { engine.loading = false; }
-  for (const n of nodes.values()) if (n.def.source) invalidate(n.id);
+  for (const n of nodes.values()) if (n.def.source) { delete n.state.dataSig; delete n.state.editStash; invalidate(n.id); } // 読み込んだ編集値は、いま読み込んだデータのもの
   if (resetHistory) { hist.stack = []; hist.index = -1; hist.lastKey = ""; }
   commit();
 }
@@ -308,7 +340,7 @@ bus.on("edits", () => { for (const n of nodes.values()) if (n.def.source) invali
 export const engine = {
   nodes, get links() { return links; }, STATUS_JA, loading: false, pristine: false,
   addNode, removeNode, addLink, removeLink, checkLink, moveNode, setParams, invalidate,
-  commit, commitSoon, undo, redo, serialize, load, clear, snapshot, markPristine,
+  sourceChanged, commit, commitSoon, undo, redo, serialize, load, clear, snapshot, markPristine,
   canUndo: () => hist.index > 0, canRedo: () => hist.index < hist.stack.length - 1,
   get: (id) => nodes.get(id),
   byType: (type) => [...nodes.values()].filter((n) => n.type === type),

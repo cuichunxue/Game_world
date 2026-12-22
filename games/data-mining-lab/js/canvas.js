@@ -277,6 +277,17 @@ export function createCanvas(root, { onOpen, onFiles }) {
     view.y = (H - (y1 - y0) * view.k) / 2 - y0 * view.k;
     applyView();
   }
+  /** パネルを画面の下側に並べるとき、ノードが隠れないよう全体を上へ寄せる */
+  function reveal(bottomY) {
+    const top = root.getBoundingClientRect().top, room = bottomY - top, ns = [...engine.nodes.values()];
+    if (!ns.length || room < 160) return;
+    const y0 = Math.min(...ns.map((n) => n.y)) - 20, y1 = Math.max(...ns.map((n) => n.y)) + 110;
+    const k = Math.max(0.5, Math.min(view.k, room / (y1 - y0))), cx = root.clientWidth / 2;
+    view.x = cx - ((cx - view.x) * k) / view.k;
+    view.k = k;
+    view.y = Math.max(0, (room - (y1 - y0) * k) / 2) - y0 * k;
+    applyView();
+  }
   root.querySelector(".zoom-ctl").addEventListener("click", (e) => {
     const z = e.target.closest("button")?.dataset.z;
     if (z === "fit") return fit();
@@ -374,7 +385,7 @@ export function createCanvas(root, { onOpen, onFiles }) {
   }
 
   return {
-    fit, select, deleteSelected, freeSpot,
+    fit, reveal, select, deleteSelected, freeSpot,
     get selected() { return selected; },
     nodeEl: (id) => els.get(id),
     emptyEl: empty,

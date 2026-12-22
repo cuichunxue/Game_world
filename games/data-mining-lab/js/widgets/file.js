@@ -1,10 +1,11 @@
 // widgets/file.js — File：CSV を読み込む（FileReader、区切り文字・文字コード指定）。CSV の読み込みは自前で実装
 import { register, UserError } from "../registry.js";
-import { h, esc, fmt } from "../util.js";
+import { h, esc, fmt, textSig } from "../util.js";
+import { engine } from "../engine.js";
 import { sourceData, dataBadge } from "./_shared.js";
 import { layout, select, toggle, note } from "../ui.js";
 import { bus } from "../store.js";
-import { parseCSV, toTable, guessTarget, decodeCSV, dataToCSV } from "../csv.js";
+import { parseCSV, toTable, guessTarget, decodeCSV, cleanCells, removedText } from "../csv.js";
 
 export { parseCSV, toTable, guessTarget, decodeCSV };
 
@@ -14,20 +15,25 @@ register({
   type: "file", name: "File", category: "data", icon: "📄", source: true,
   desc: "CSV ファイル、または Excel からコピーした表を読み込みます。データはこのパソコンの中だけで処理し、外部には送りません。",
   outputs: [{ name: "Data", type: "Data" }],
-  params: { $text: null, fileName: "", delimiter: "auto", encoding: "UTF-8", header: true, target: "__auto" },
+  params: { $text: null, fileName: "", delimiter: "auto", encoding: "UTF-8", header: true, clean: true, target: "__auto" },
   panelSize: [620, 520],
   run(_, p, node) {
     if (!p.$text) throw new UserError("データがありません（ダブルクリックでパネルを開き、CSV を選ぶか Excel の表を貼り付け）。");
-    const key = `${p.$text.length}|${p.$text.slice(0, 200)}|${p.delimiter}|${p.header}`;
+    const key = `${textSig(p.$text)}|${p.delimiter}|${p.header}|${p.clean}`;
     if (cache.key !== key) {
       const { rows, delim } = parseCSV(p.$text, p.delimiter);
+      const c = p.clean ? cleanCells(rows, p.header) : { rows, removed: null };
+      const t = toTable(c.rows, p.header);
       cache.key = key;
-      cache.val = { ...toTable(rows, p.header), delim };
+      cache.val = { ...t, delim, removed: c.removed };
     }
     const t = cache.val;
-    const target = p.target === "__auto" ? guessTarget(t.columns) : p.target;
+    engine.sourceChanged(node, key);
+    // 指定した目的変数が新しいデータにないときは、自動の推定に戻す
+    const target = p.target === "__auto" || (p.target && !t.columns.some((c) => c.name === p.target)) ? guessTarget(t.columns) : p.target;
     node.state.badge = `${t.rows.length}行`;
     node.state.delim = t.delim;
+    node.state.removed = t.removed;
     return { Data: sourceData(node, p.fileName || "CSV", t.columns, t.rows, t.columns.some((c) => c.name === target) ? target : null) };
   },
   renderPanel(el, api) {
@@ -38,12 +44,13 @@ register({
       if (!file) return;
       if (file.size > 30e6) { bus.emit("toast", { msg: "ファイルが大きすぎます（30MB まで）。", type: "error" }); return; }
       file.arrayBuffer().then((buf) => {
-        const { text, encoding } = decodeCSV(buf);
+        const { text, encoding } = decodeCSV(buf), had = !!api.node.params.$text;
         api.node.state.buf = buf;
         api.node.params.$text = text;
         api.node.params.encoding = encoding;
         enc.querySelector("select").value = encoding;
-        api.set({ fileName: file.name, target: "__auto", encoding });
+        api.set({ fileName: file.name, encoding }); // 目的変数は引き継ぐ（新しい表にない列なら自動に戻る）
+        if (had) bus.emit("toast", { msg: "データを差し替えました。つながっている分析は新しいデータで計算し直しています。" });
       });
     };
     // Excel などからの貼り付け：データだけ差し替え、つながっている分析はそのまま計算し直す
@@ -73,6 +80,7 @@ register({
     const tgt = select({ label: "目的変数（当てたい列）", help: "目的変数", value: api.params.target, options: [{ value: "__auto", label: "自動" }], onChange: (v) => api.set({ target: v }) });
     controls.append(fileInput, drop, paste, enc, del, toggle({ label: "1行目は見出し", value: api.params.header, onChange: (v) => api.set({ header: v }) }), tgt,
       note("🔒 読み込んだデータは外部に送信されません。保存先はこのブラウザ（localStorage）と、保存ボタンで書き出す JSON だけです。"));
+    view.addEventListener("click", (e) => { if (e.target.closest("[data-clean]")) api.set({ clean: !api.params.clean }); });
     return {
       update() {
         const d = api.outputs.Data;
@@ -80,6 +88,7 @@ register({
         tgt.set([{ value: "__auto", label: "自動" }, { value: "", label: "なし" }, ...d.columns.map((c) => ({ value: c.name, label: c.name }))], api.params.target);
         const prev = d.rows.slice(0, 6);
         view.innerHTML = `<p class="pn-kpi"><b>${esc(api.params.fileName)}</b>　${dataBadge(d)}　区切り：${({ ",": "カンマ", ";": "セミコロン", "\t": "タブ", "|": "縦線" })[api.node.state.delim] || ""}　目的変数：${esc(d.target || "なし")}</p>
+          ${api.node.state.removed ? `<p class="pn-msg m-idle">ℹ ${esc(removedText(api.node.state.removed))}を除いて読み込みました。<button type="button" class="mini-btn" data-clean>除かずに読む</button></p>` : !api.params.clean ? `<p class="pn-msg m-idle">ℹ 表題や合計の行も、そのままデータとして読んでいます。<button type="button" class="mini-btn" data-clean>自動で除く</button></p>` : ""}
           <div class="mini-table"><table><thead><tr>${d.columns.map((c) => `<th>${esc(c.name)}<small>${c.type === "num" ? "数値" : c.date ? "日付" : c.ignore ? "ID風（使わない）" : "カテゴリ"}</small></th>`).join("")}</tr></thead>
           <tbody>${prev.map((r) => `<tr>${d.columns.map((c) => `<td>${r[c.name] == null ? '<i class="na">欠損</i>' : esc(fmt(r[c.name]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
           <p class="pn-note">続けて「Data Table」や「Scatter Plot」をつないでみましょう。</p>`;

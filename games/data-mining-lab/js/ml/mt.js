@@ -21,7 +21,7 @@ export function normQuantile(p) {
 }
 
 /** ln Γ(x)（Lanczos 近似） */
-function lnGamma(x) {
+export function lnGamma(x) {
   const g = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
   let y = x, t = x + 5.5, s = 1.000000000190015;
   t -= (x + 0.5) * Math.log(t);

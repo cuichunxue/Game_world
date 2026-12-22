@@ -356,6 +356,19 @@ K = M["kmeans"]
 km = KMeans(n_clusters=4, n_init=10, random_state=0).fit(np.array(K["X"]))
 rec("k-Means", "慣性（クラスタ内平方和）が scikit-learn（n_init=10）の 1.05 倍以内", K["inertia"] <= km.inertia_ * 1.05, f"JS {K['inertia']:.1f} / sklearn {km.inertia_:.1f}")
 
+from scipy import stats as _st
+G = C["signif"]
+ok = lambda a, b: bool(np.isclose(a, b, rtol=1e-6, atol=1e-12))
+for i, c in enumerate(G["chi2"]):
+    e = _st.chi2_contingency([[k, n - k] for n, k in c["g"]], correction=False)
+    rec("差の検定", f"カイ二乗検定 #{i + 1}（SciPy）", ok(c["x2"], e.statistic) and ok(c["p"], e.pvalue), f"p {c['p']:.3g} / {e.pvalue:.3g}")
+for i, c in enumerate(G["welch"]):
+    e = _st.ttest_ind(c["a"], c["b"], equal_var=False)
+    rec("差の検定", f"Welch の t 検定 #{i + 1}（SciPy）", ok(c["t"], e.statistic) and ok(c["p"], e.pvalue), f"p {c['p']:.3g} / {e.pvalue:.3g}")
+for i, c in enumerate(G["anova"]):
+    e = _st.f_oneway(*c["g"])
+    rec("差の検定", f"分散分析 #{i + 1}（SciPy）", ok(c["F"], e.statistic) and ok(c["p"], e.pvalue), f"p {c['p']:.3g} / {e.pvalue:.3g}")
+
 # ---------- 出力 ----------
 w = max(len(r[1]) for r in results)
 fail = 0

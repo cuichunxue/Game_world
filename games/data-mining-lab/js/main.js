@@ -39,7 +39,7 @@ import { bus, store, setMode, invertSelection, clearSelection, clearFilter, save
 import { $, h, esc, fmt, toast, lsGet, lsSet, download, debounce, shapeSVG, pal } from "./util.js";
 import { numValues, mean } from "./ml/stats.js";
 import { startTour } from "./tour.js";
-import { parseCSV } from "./csv.js";
+import { removedText } from "./csv.js";
 import { connectNew, readDropped, buildCSV, shareState, encodeState, decodeState } from "./assist.js";
 import { glossaryList } from "./glossary.js";
 
@@ -114,16 +114,34 @@ canvas.emptyEl.addEventListener("click", (e) => {
 });
 
 /* ---------- 貼り付けで取り込む（Excel でコピーした範囲＝タブ区切り） ---------- */
-const looksTabular = (t) => { const lines = t.trim().split(/\r?\n/); return lines.length >= 2 && /\t|,/.test(lines[0]); };
+const looksTabular = (t) => { const lines = t.trim().slice(0, 5000).split(/\r?\n/); return lines.length >= 2 && lines.slice(0, 10).filter((l) => /\t|,/.test(l)).length >= Math.min(2, lines.length - 1); };
+/** 読み込んだ直後：表と「気づき」を重ならないように並べて開く（狭い画面では「気づき」だけ） */
+function openImported({ file, table, insights }) {
+  setTimeout(() => {
+    canvas.fit();
+    if (file.status === "error") return openPanel(file);
+    const left = $("#canvas").getBoundingClientRect().left + 8, room = innerWidth - left - 8;
+    if (room < 760) return openPanel(insights);
+    const w = Math.floor((room - 10) / 2), hgt = Math.max(320, Math.min(500, Math.round(innerHeight * 0.56))), y = innerHeight - hgt - 8;
+    openPanel(table, { x: left, y, w, h: hgt });
+    openPanel(insights, { x: left + w + 10, y, w, h: hgt });
+    canvas.reveal(y);
+  }, 80);
+}
+/** 読み込み結果の通知。表題や合計の行を除いたときは必ず知らせる */
+function importedToast(file, lead) {
+  setTimeout(() => {
+    if (file.status === "error") return toast(file.message, { type: "error" });
+    const n = file.outputs?.Data?.rows.length ?? 0, cut = removedText(file.state.removed);
+    toast(`${lead}（${n.toLocaleString()}行）を読み込みました。${cut ? `${cut}は除いています（File のパネルで元に戻せます）。` : "翌月のデータは File のパネルに貼り付け直すと、同じ分析で計算し直せます。"}`, { ms: cut ? 8000 : 5200 });
+  }, 120);
+}
 const pasteName = () => `貼り付け ${new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}`;
 function importText(text, at) {
   if (!looksTabular(text)) { toast("表として読み取れませんでした。見出し行を含めて 2 行以上・2 列以上の範囲をコピーしてください。", { type: "error", ms: 4800 }); return false; }
-  const { file, table } = buildCSV({ text, encoding: "UTF-8", name: pasteName() }, at || canvas.freeSpot());
-  setTimeout(() => { canvas.fit(); openPanel(file); openPanel(table); }, 60);
-  const d = engine.get(file.id);
-  const n = Math.max(0, parseCSV(text).rows.length - 1);
-  if (d.status === "error") toast(d.message, { type: "error" });
-  else toast(`貼り付けた表（${n.toLocaleString()}行）を読み込みました。翌月のデータは File のパネルに貼り付け直すと、同じ分析で計算し直せます。`, { ms: 5200 });
+  const made = buildCSV({ text, encoding: "UTF-8", name: pasteName() }, at || canvas.freeSpot());
+  openImported(made);
+  importedToast(made.file, "貼り付けた表");
   return true;
 }
 /** 入口の「Excel から貼り付け」：貼り付け先の枠を出す */
@@ -162,11 +180,9 @@ async function importFiles(files, at) {
       setTimeout(() => canvas.fit(), 50);
       return toast(`「${f.name}」を読み込みました。`);
     }
-    const { file, table } = buildCSV(r, at || canvas.freeSpot());
-    setTimeout(() => { canvas.fit(); openPanel(file); openPanel(table); }, 60);
-    const d = engine.get(file.id);
-    toast(`「${f.name}」を読み込みました${r.encoding === "Shift_JIS" ? "（Excel の日本語 CSV として読み込み）" : ""}。パネル下の「次はこれ →」で分析を続けられます。`, { ms: 4800 });
-    if (d.status === "error") toast(d.message, { type: "error" });
+    const made = buildCSV(r, at || canvas.freeSpot());
+    openImported(made);
+    importedToast(made.file, `「${f.name}」${r.encoding === "Shift_JIS" ? "の日本語 CSV" : ""}`);
   } catch (err) { toast(err.message || "ファイルを読み込めませんでした。", { type: "error" }); }
 }
 

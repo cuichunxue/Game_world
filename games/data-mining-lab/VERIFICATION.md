@@ -4,7 +4,7 @@
 
 ## 1. 結論
 
-- 計算結果を業界標準の参照実装（NumPy 2.5 / SciPy 1.18 / scikit-learn 1.10 / pandas 3.0）とダミーデータで照合し、**107 項目すべて一致**（修正後）。
+- 計算結果を業界標準の参照実装（NumPy 2.5 / SciPy 1.18 / scikit-learn 1.10 / pandas 3.0）とダミーデータで照合し、**119 項目すべて一致**（修正後）。
 - 検証の過程で **不具合 8 件**（うち、黙って誤った結果を出す重大なもの 3 件）を発見し、すべて修正。各不具合は再現テストにしてあり、**修正前のコードでは 8 件すべて失敗、修正後はすべて成功**することを確認した。
 - 意地悪なダミーデータ（ランダムな CSV 250 表・境界ケース 6 種）を全機能に通すファジングで、クラッシュ・NaN・Infinity の表示は **0 件**。
 - 実務風の汚れた売上台帳（Shift_JIS・2 万行）で 29 種のウィジェットを全部つなぎ、全パネルの表示文字列に NaN・undefined などが **0 件**。集計値は正解（生成時に記録した値）と **円単位で完全一致**。
@@ -13,7 +13,7 @@
 
 | 層 | 方法 | 規模 | 再実行 |
 | --- | --- | --- | --- |
-| 参照実装との照合 | シード付きダミーデータを JS で計算 → Python の参照実装で独立に再計算して比較 | 107 項目 | `tests/crosscheck/`（CI で自動実行） |
+| 参照実装との照合 | シード付きダミーデータを JS で計算 → Python の参照実装で独立に再計算して比較 | 119 項目 | `tests/crosscheck/`（CI で自動実行） |
 | 再発防止テスト | 見つけた不具合の再現条件そのものをテスト化 | 8 件 | `tests/regressions.test.mjs` |
 | ファジング | 欠損・記号・巨大値・重複列名・定数列・ID 列などを含むランダム CSV を全機能に投入 | 250 表＋境界 6 種 | `tests/robustness.test.mjs` |
 | 単体テスト | CSV・式・集計・評価指標・学習器・MT法 | 39 件 | `tests/core.test.mjs`・`tests/mt.test.mjs` |
@@ -74,7 +74,7 @@
 node --test games/data-mining-lab/tests/*.test.mjs          # 単体・再発防止・ファジング（49 件）
 pip install numpy scipy scikit-learn pandas
 node games/data-mining-lab/tests/crosscheck/gen.mjs > /tmp/cases.json
-python3 games/data-mining-lab/tests/crosscheck/check.py /tmp/cases.json   # 参照実装との照合（107 項目）
+python3 games/data-mining-lab/tests/crosscheck/check.py /tmp/cases.json   # 参照実装との照合（119 項目）
 ```
 
 ## 9. グラフのデザイン（dataviz スキルによる見直し）

@@ -171,6 +171,8 @@ h2, h3, h4 { margin: 0; }
 .paste-box { width: 100%; box-sizing: border-box; resize: vertical; padding: 8px 10px; border: 1.5px dashed var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.6; }
 .paste-box:focus { outline: none; border-color: var(--accent); border-style: solid; }
 .paste-box.tall { min-height: 150px; }
+.panel .paste-box { flex: none; min-height: 62px; }
+.panel .paste-box.tall { min-height: 150px; }
 .paste-box::placeholder { color: var(--sub); }
 .paste-win { display: grid; gap: 10px; padding: 14px 16px; overflow: auto; }
 .paste-win p { margin: 0; }
@@ -611,3 +613,8 @@ g.bar-hit:hover path.bar, g.bar-hit:focus-visible path.bar { filter: brightness(
 .lg-line { display: inline-block; width: 14px; height: 2px; border-radius: 1px; vertical-align: middle; }
 svg .subset-cap { stroke: var(--ink); stroke-width: 2; stroke-linecap: butt; pointer-events: none; }
 i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; flex: none; }
+
+/* 比べる基準（多数派だけを答えた場合の正解率）・気づきの当てたい列 */
+.live-score small.base { display: block; margin-top: 6px; }
+.live-score small.base.bad { color: var(--ink); font-weight: 600; }
+.in-target { margin: 0 0 8px; }

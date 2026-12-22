@@ -4,7 +4,7 @@ import { register } from "../registry.js";
 import { select as storeSelect, clearSelection, modeFromEvent, viewRows, bus } from "../store.js";
 import { h, esc, fmt, pct, colorScale, palHex, MAX_SERIES, gradient, rafThrottle } from "../util.js";
 import { fit } from "../ml/learners.js";
-import { taskOf, classesOf, rng } from "../ml/common.js";
+import { taskOf, classesOf, rng, baseline } from "../ml/common.js";
 import { numValues, isNum } from "../ml/stats.js";
 import { runCV } from "../ml/remote.js";
 import { createScatter } from "../charts/scatter.js";
@@ -81,11 +81,18 @@ export function boundaryImage(kind, params, d, fx, fy) {
 }
 
 /** スコアの表示（前回との差を矢印で） */
+/** 正解率は「全部いちばん多い値と答える」場合と比べて初めて良し悪しがわかる */
+export function baselineHTML(metrics) {
+  const b = baseline(metrics);
+  if (!b) return "";
+  const gain = metrics.acc - b.acc;
+  return `<small class="base${gain <= 0 ? " bad" : ""}">全部「${esc(b.cls)}」と答えた場合 ${pct(b.acc)}${gain <= 0 ? "<br>⚠ このモデルの正解率は、それを上回っていません" : ""}</small>`;
+}
 export function scoreHTML(task, metrics, prev) {
   if (!metrics) return "—";
   if (task === "classification") {
     const d = prev?.acc != null ? metrics.acc - prev.acc : 0;
-    return `<span class="big">${pct(metrics.acc)}</span>${Math.abs(d) > 0.0005 ? `<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${(Math.abs(d) * 100).toFixed(1)}pt</span>` : ""}<small>正解率 ${helpBtn("正解率").outerHTML}　F1 ${fmt(metrics.f1)} ${helpBtn("F1").outerHTML}</small>`;
+    return `<span class="big">${pct(metrics.acc)}</span>${Math.abs(d) > 0.0005 ? `<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${(Math.abs(d) * 100).toFixed(1)}pt</span>` : ""}<small>正解率 ${helpBtn("正解率").outerHTML}　F1 ${fmt(metrics.f1)} ${helpBtn("F1").outerHTML}</small>${baselineHTML(metrics)}`;
   }
   const d = prev?.rmse != null ? metrics.rmse - prev.rmse : 0;
   return `<span class="big">${fmt(metrics.rmse)}</span>${Math.abs(d) > 1e-4 ? `<span class="delta ${d < 0 ? "up" : "down"}">${d < 0 ? "▲ 改善" : "▼ 悪化"} ${fmt(Math.abs(d))}</span>` : ""}<small>RMSE（ズレの大きさ）${helpBtn("RMSE").outerHTML}　R² ${fmt(metrics.r2)} ${helpBtn("R²").outerHTML}</small>`;
@@ -120,7 +127,7 @@ export function modelWidget(o) {
       bwrap.append(bhead, chartBox);
       const extraBox = h("section", { class: "extra" });
       view.append(bwrap, extraBox);
-      let chart = null, prev = null, lastKey = "";
+      let chart = null, prev = null, lastKey = "", lastData = null;
       const fx = select({ label: "横軸", options: [], value: "", onChange: (v) => { api.node.state.bx = v; drawBoundary(); } });
       const fy = select({ label: "縦軸", options: [], value: "", onChange: (v) => { api.node.state.by = v; drawBoundary(); } });
       bhead.append(h("h4", {}, "決定境界 ", helpBtn("決定境界")), fx, fy);
@@ -150,9 +157,10 @@ export function modelWidget(o) {
         const d = api.inputs.Data, m = api.outputs.Model;
         const body = score.querySelector(".ls-body");
         if (!d || !m) { body.textContent = "—"; return; }
-        const key = JSON.stringify(api.params) + d.rows.length + d.target + d.columns.length;
-        if (key === lastKey) return;
-        lastKey = key;
+        const key = JSON.stringify(api.params);
+        if (key === lastKey && d === lastData) return; // 行数が同じでも中身が変われば測り直す
+        if (d !== lastData) prev = null;
+        lastKey = key; lastData = d;
         const data = d.rows.length > LIVE_MAX ? { ...d, rows: sampleRows(d.rows, LIVE_MAX) } : d;
         score.classList.add("busy");
         runCV("live:" + api.node.id, { kind: o.kind, params: api.params, data, folds: 5 })

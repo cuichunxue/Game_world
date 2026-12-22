@@ -198,3 +198,16 @@ export function download(name, text, type = "application/json") {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** 長い文字列（CSV 本文）の中身を見分ける短い印。同じ文字列は覚えておき、2 回目以降は計算しない */
+const sigs = [];
+export function textSig(s) {
+  const hit = sigs.find((x) => x.s === s);
+  if (hit) return hit.sig;
+  let a = 0x811c9dc5, b = 5381;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = (Math.imul(b, 33) + c) | 0; }
+  const sig = `${s.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
+  sigs.push({ s, sig });
+  if (sigs.length > 6) sigs.shift();
+  return sig;
+}

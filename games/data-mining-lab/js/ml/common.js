@@ -190,3 +190,11 @@ export function solve(A, b) {
   }
   return M.map((row, i) => (Math.abs(row[i]) < 1e-12 ? 0 : row[n] / row[i]));
 }
+
+/** 比べる基準：いつもいちばん多いクラスと答えたときの正解率 */
+export function baseline(metrics) {
+  const pc = metrics?.perClass, n = pc?.reduce((a, c) => a + c.support, 0);
+  if (!n) return null;
+  const top = pc.reduce((a, c) => (c.support > a.support ? c : a));
+  return { cls: top.cls, acc: top.support / n };
+}

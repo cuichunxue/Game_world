@@ -7,6 +7,7 @@ import { variance, quantile, pearson } from "../../js/ml/stats.js";
 import { groupBy, pivot, makeFilter, AGGS } from "../../js/agg.js";
 import { evalColumn } from "../../js/expr.js";
 import { parseCSV, toCSV, parseNum } from "../../js/csv.js";
+import { chi2Rates, welch, anova } from "../../js/ml/signif.js";
 import { fitMT, mdOf, chi2Quantile, gammaP } from "../../js/ml/mt.js";
 import { fit, crossValidate } from "../../js/ml/learners.js";
 import { kmeans } from "../../js/ml/kmeans.js";
@@ -167,5 +168,12 @@ for (const [name, K] of [["bin", 2], ["multi", 4]]) {
   for (let c = 0; c < 4; c++) for (let i = 0; i < 150; i++) X.push([c * 4 + gauss(), (c % 2) * 5 + gauss()]);
   const r = kmeans(X, 4, 1);
   out.models.kmeans = { X, inertia: r.inertia, iters: r.iters };
+}
+{ // 差の検定（気づきの判断に使う）
+  const stat = (a) => { const m = a.reduce((s, v) => s + v, 0) / a.length; return { n: a.length, mean: m, var: a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1) }; };
+  out.signif = { chi2: [], welch: [], anova: [] };
+  for (const g of [[[176, 4], [214, 49], [210, 7]], [[50, 10], [60, 15]], [[1000, 300], [1200, 330], [900, 310], [800, 200]], [[100000, 5000], [100000, 5200]]]) { const r = chi2Rates(g.map(([n, k]) => ({ n, k }))); out.signif.chi2.push({ g, x2: r.x2, p: r.p }); }
+  for (const [n1, n2, d, s] of [[5, 8, 1, 1], [60, 540, 0.5, 2], [30, 30, 0, 1], [2000, 3000, 0.05, 1], [12, 400, 1.5, 0.3]]) { const a = Array.from({ length: n1 }, () => gauss() * s + d), b = Array.from({ length: n2 }, () => gauss()); const r = welch(stat(a), stat(b)); out.signif.welch.push({ a, b, t: r.t, p: r.p }); }
+  for (const [ks, d] of [[[20, 25, 30], 0.4], [[5, 6], 1], [[200, 300, 100, 50], 0.1]]) { const g = ks.map((n, i) => Array.from({ length: n }, () => gauss() + i * d)); const r = anova(g.map(stat)); out.signif.anova.push({ g, F: r.F, p: r.p }); }
 }
 process.stdout.write(JSON.stringify(out));

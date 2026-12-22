@@ -2,7 +2,7 @@
 // 分類：正解率・適合率・再現率・F1・AUC・対数損失／回帰：RMSE・MAE・R²・MAPE。クラス別の成績と CSV 書き出し
 import { register, UserError } from "../registry.js";
 import { h, esc, fmt, pct } from "../util.js";
-import { taskOf, classesOf } from "../ml/common.js";
+import { taskOf, classesOf, baseline } from "../ml/common.js";
 import { stripData } from "../ml/remote.js";
 import { bus } from "../store.js";
 import { emptyView } from "./_shared.js";
@@ -86,7 +86,9 @@ register({
       // 成績が良すぎるときは「答えが混ざった列（リーク）」を疑うよう促す（実務で最も多い落とし穴）
       const okm = pr.models.filter((m) => m.metrics);
       const tooGood = okm.some((m) => (cls ? m.metrics.acc >= 0.995 : m.metrics.r2 != null && m.metrics.r2 >= 0.999));
-      html += `</tbody></table></div>${tooGood ? `<p class="pn-msg m-warn">⚠ 成績が良すぎます。目的変数「${esc(pr.target)}」の答えそのもの、または結果が出た後にしか分からない値（返品後の金額、解約日など）が列に含まれていないか確認してください（リーク）。「特徴量の重要度」で極端に効いている列が手がかりになります。</p>` : ""}<p class="pn-note">💡 モデルの設定を動かすと、ここの成績もその場で変わります。続けて「ROC 曲線」「Confusion Matrix」をつなぐと、どこを間違えたか見られます。</p>`;
+      const base = cls && okm.length ? baseline(okm[0].metrics) : null;
+      const none = base && okm.every((m) => m.metrics.acc <= base.acc);
+      html += `</tbody></table></div>${base ? `<p class="${none ? "pn-msg m-warn" : "pn-note"}">${none ? "⚠ どのモデルも、" : "比べる基準："}全部「${esc(base.cls)}」と答えた場合の正解率 <b>${pct(base.acc)}</b>${none ? " を上回っていません。正解率ではなく、「クラス別」の再現率・適合率を見てください。" : ""}</p>` : ""}${tooGood ? `<p class="pn-msg m-warn">⚠ 成績が良すぎます。目的変数「${esc(pr.target)}」の答えそのもの、または結果が出た後にしか分からない値（返品後の金額、解約日など）が列に含まれていないか確認してください（リーク）。「特徴量の重要度」で極端に効いている列が手がかりになります。</p>` : ""}<p class="pn-note">💡 モデルの設定を動かすと、ここの成績もその場で変わります。続けて「ROC 曲線」「Confusion Matrix」をつなぐと、どこを間違えたか見られます。</p>`;
       view.innerHTML = html;
       prev = Object.fromEntries(rows.filter((r) => r.v != null).map((r) => [r.m.nodeId, r.v]));
     }
