@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22T07:29+09:00",
+ "updated": "2026-12-23T05:47+09:00",
  "days": [
   {
    "date": "2026-11-22",
@@ -304,6 +304,17 @@
   },
   {
    "date": "2026-12-22",
+   "plays": {
+    "data-mining-lab": 1,
+    "30-second-panic-king": 0,
+    "golden-egg-chase-king": 0,
+    "fart-candle-king": 0,
+    "draw-roll-king": 0,
+    "draw-roll-king2": 0
+   }
+  },
+  {
+   "date": "2026-12-23",
    "plays": {
     "data-mining-lab": 1,
     "30-second-panic-king": 0,
