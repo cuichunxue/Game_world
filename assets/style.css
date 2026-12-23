@@ -80,7 +80,7 @@ main:focus{outline:none}
 .tasks{display:flex;flex-direction:column}
 .tasks li{flex:1;display:flex;flex-direction:column}
 .tasks li+li{border-top:1px solid var(--hair)}
-.task{flex:1;display:grid;grid-template-columns:1fr auto;align-items:center;align-content:center;gap:0 14px;width:100%;min-height:72px;padding:10px 20px;border:0;background:none;text-align:left}
+.task{flex:1;display:grid;grid-template-columns:1fr auto;align-items:center;align-content:center;gap:0 14px;width:100%;min-height:66px;padding:7px 20px;border:0;background:none;text-align:left}
 .task b{font-size:18px;font-weight:900;line-height:1.5}
 .task>span{grid-column:1;font-size:15px;line-height:1.5;color:var(--muted)}
 .task .ic{grid-column:2;grid-row:1/3;opacity:0}
@@ -89,7 +89,8 @@ main:focus{outline:none}
 .task[aria-pressed=true]>span{color:var(--ink)}
 .task[aria-pressed=true] .ic{opacity:1}
 .task:focus-visible{outline-offset:-4px}
-.stage{padding:20px;border-left:1.5px solid var(--edge)}
+.stage{align-self:start;position:sticky;top:65px;padding:20px}
+.bench .tasks{border-right:1.5px solid var(--edge)}
 .stage figure img{width:100%;height:auto;aspect-ratio:1000/480;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--hair);background:#fff}
 .stage figcaption{margin-top:4px;font-size:15px;color:var(--muted)}
 .stage-in{display:grid;gap:12px;margin-top:14px}
@@ -261,7 +262,8 @@ main:focus{outline:none}
   .tasks li{flex:none}
   .task .ic{opacity:1;transition:transform .15s}
   .task[aria-pressed=true] .ic{transform:rotate(90deg)}
-  .stage{border-left:0;padding:16px;background:var(--surface)}
+  .bench .tasks{border-right:0}
+  .stage{position:static;padding:16px;background:var(--surface)}
   .hero{grid-template-columns:minmax(0,1fr) 128px;gap:0 16px;padding-block:22px 36px;align-items:start}
   .hero-ask{display:contents}
   .hero h1{grid-column:1/-1}

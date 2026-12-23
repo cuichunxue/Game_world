@@ -7,7 +7,7 @@
   if (moved) return location.replace(moved);
 
   const TOOLS = GW.of("tool"), GAMES = GW.of("game");
-  const TASKS = TOOLS.flatMap((g) => (g.tasks?.length ? g.tasks : [{ title: g.catch, out: g.desc }]).map((t, i) => ({ ...t, tool: g, key: `${g.id}:${i}` })));
+  const TASKS = TOOLS.flatMap((g) => (g.tasks?.length ? g.tasks : [{ title: g.catch, out: g.desc }]).map((t, i) => ({ ...t, tool: g, key: `${g.id}:${i}` }))).sort((a, b) => !!a.last - !!b.last);
   const taskKeys = (t) => [t.title, ...(t.tags || []), t.tool.title], taskText = (t) => [t.out, t.tool.catch, t.tool.desc, ...(t.tool.tags || [])].join(" ");
   const narrow = matchMedia("(max-width: 860px)");
   const stage = $("#stage"), bench = $(".bench");
@@ -35,7 +35,7 @@
       ${cur.shot ? `<figure><img src="${esc(cur.shot)}" alt="「${esc(cur.title)}」の結果の画面" width="1000" height="624"><figcaption>実際の結果（データは見本で、架空のものです）</figcaption></figure>` : ""}
       <div class="stage-in"><h2 class="${cur.shot ? "sr" : ""}">${esc(cur.title)}</h2>
       ${small ? `<p class="heads">この道具はパソコン向けです。<button class="btn" type="button" data-share="${esc(g.id)}">${icon("share")}パソコンにリンクを送る</button></p>` : ""}
-      ${canPaste ? `<label class="paste"><span>Excel の表を、見出しごとコピーして貼り付け</span><textarea id="paste" rows="3" spellcheck="false" placeholder="ここに Ctrl+V（Mac は ⌘+V）"></textarea></label><p class="got" id="got" role="status"></p>` : cur.shot ? "" : `<p>${esc(cur.out)}</p>`}
+      ${canPaste ? `<label class="paste"><span>Excel の表を、見出しごとコピーして貼り付け</span><textarea id="paste" rows="3" spellcheck="false" placeholder="ここに Ctrl+V（Mac は ⌘+V）"></textarea></label><p class="got" id="got" role="status"></p>` : `<p>${esc(cur.shot ? "" : cur.out)}${esc(cur.open || "")}</p>`}
       <div class="row">${canPaste
         ? `<button class="btn main" type="button" id="go">${icon("next")}この表で始める</button><a class="btn" href="${esc(urlOf(cur, "&try"))}" data-use="${esc(g.id)}">見本の表で試す</a>`
         : `<a class="btn main" href="${esc(urlOf(cur))}" data-use="${esc(g.id)}">${icon("next")}始める</a>`}</div>
