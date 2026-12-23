@@ -32,13 +32,13 @@
     if (!cur) return;
     const g = cur.tool, canPaste = g.paste && cur.shot, small = !(g.devices || []).includes("mobile") && narrow.matches;
     st.innerHTML = `
-      ${cur.shot ? `<figure><img src="${esc(cur.shot)}" alt="「${esc(cur.title)}」の結果の画面" width="1000" height="624"><figcaption>実際の結果（データは見本で、架空のものです）</figcaption></figure>` : ""}
+      ${cur.shot ? `<figure><img src="${esc(cur.shot)}" alt="「${esc(cur.title)}」${cur.page ? "のページ" : "の結果の画面"}" width="1000" height="624"><figcaption>${cur.page ? "ページの一部" : "実際の結果（データは見本で、架空のものです）"}</figcaption></figure>` : ""}
       <div class="stage-in"><h2 class="${cur.shot ? "sr" : ""}">${esc(cur.title)}</h2>
       ${small ? `<p class="heads">この道具はパソコン向けです。<button class="btn" type="button" data-share="${esc(g.id)}">${icon("share")}パソコンにリンクを送る</button></p>` : ""}
-      ${canPaste ? `<label class="paste"><span>Excel の表を、見出しごとコピーして貼り付け</span><textarea id="paste" rows="3" spellcheck="false" placeholder="ここに Ctrl+V（Mac は ⌘+V）"></textarea></label><p class="got" id="got" role="status"></p>` : `<p>${esc(cur.shot ? "" : cur.out)}${esc(cur.open || "")}</p>`}
+      ${canPaste ? `<label class="paste"><span>Excel の表を、見出しごとコピーして貼り付け</span><textarea id="paste" rows="3" spellcheck="false" placeholder="ここに Ctrl+V（Mac は ⌘+V）"></textarea></label><p class="got" id="got" role="status"></p>` : cur.shot && !cur.open ? "" : `<p>${esc(cur.shot ? "" : cur.out)}${esc(cur.open || "")}</p>`}
       <div class="row">${canPaste
         ? `<button class="btn main" type="button" id="go">${icon("next")}この表で始める</button><a class="btn" href="${esc(urlOf(cur, "&try"))}" data-use="${esc(g.id)}">見本の表で試す</a>`
-        : `<a class="btn main" href="${esc(urlOf(cur))}" data-use="${esc(g.id)}">${icon("next")}始める</a>`}</div>
+        : `<a class="btn main" href="${esc(urlOf(cur))}" data-use="${esc(g.id)}">${icon("next")}${cur.page ? "開く" : "始める"}</a>`}</div>
       <p class="small">使う道具：<a href="#tool=${encodeURIComponent(g.id)}">${esc(g.title)}</a>${canPaste ? "。貼った表はこのブラウザの中だけで計算し、どこにも送りません。" : ""}</p></div>`;
     const ta = $("#paste");
     if (!ta) return;

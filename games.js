@@ -21,7 +21,7 @@
  * how       : （任意）操作のしかた。遊ぶ前に表示する
  * still/clip: （任意）3:4 の画像と、音なしの短い動画（assets/shots/）。なければ絵文字と色で表紙を作る
  * tasks     : （ツールのみ・任意）できること。start は開き方（ツール側の #start= に渡す）、open は開いたあとに選ぶもの、
- *             last: true は一覧の最後に置く
+ *             last: true は一覧の最後に置く。page: true は資料のページ（画像の説明が「ページの一部」になる）
  * updates   : （任意）最近よくなったところ
  *
  * ジャンル（genres）がすべて kind:"tool" ならツール（トップページ）、それ以外はゲーム（games/）に並びます。
@@ -154,6 +154,44 @@ window.GAMES = [
     tasks: [
       { shot: "assets/shots/tool-pcp.webp", title: "良品と不良品の条件を見比べる", out: "温度や圧力などを1本の線でつなぐ図（平行座標）", open: "表を読み込むと「平行座標」で表示されます。", tags: ["平行座標", "工程", "条件", "OK", "NG", "多変量"] },
       { shot: "assets/shots/tool-sankey.webp", title: "ものや人の流れを図にする", out: "太さで量がわかる流れの図（サンキー）", open: "表を読み込んだら「サンキー」を選びます。", tags: ["サンキー", "流れ", "ながれ", "経路", "内訳"] },
+    ],
+  },
+  {
+    id: "excel-functions",
+    title: "エクセル関数",
+    catch: "よく使う Excel 関数の書き方と使用例を、1ページで。",
+    desc: "SUM や IF の基本から、VLOOKUP・XLOOKUP、条件付きの集計、文字列、日付、エラー処理まで、よく使う関数の書き方と使用例をまとめた早見資料。検索関数の比較表と、定番の組み合わせ例もあります。",
+    author: "cuichunxue",
+    url: "https://cuichunxue.github.io/Excel-/",
+    genres: ["learn"],
+    devices: ["pc", "mobile"],
+    minutes: 5,
+    langs: ["日本語"],
+    added: "2026-12-23",
+    emoji: "📗",
+    colors: ["#667eea", "#2d3748"],
+    tags: ["Excel", "エクセル", "えくせる", "関数", "かんすう", "数式"],
+    tasks: [
+      { shot: "assets/shots/tool-excel-fn.webp", page: true, title: "Excel 関数の書き方を調べる", out: "よく使う関数の書き方と使用例", tags: ["VLOOKUP", "XLOOKUP", "INDEX", "MATCH", "SUMIF", "COUNTIF", "IFERROR", "TEXTJOIN", "SUBSTITUTE", "EOMONTH", "ブイルックアップ"] },
+    ],
+  },
+  {
+    id: "excel-shortcuts",
+    title: "エクセルショットキー",
+    catch: "Excel のショートカットキーを、場面ごとに一覧で。",
+    desc: "毎日使うもの、移動・選択、編集、書式、シート操作、数式など、Excel のショートカットキーを場面ごとにまとめた早見資料。練習問題付きで、印刷して手元に置くのにも向いています。",
+    author: "cuichunxue",
+    url: "https://cuichunxue.github.io/Excel-function/",
+    genres: ["learn"],
+    devices: ["pc", "mobile"],
+    minutes: 5,
+    langs: ["日本語"],
+    added: "2026-12-23",
+    emoji: "⌨️",
+    colors: ["#217346", "#1e5c2e"],
+    tags: ["Excel", "エクセル", "えくせる", "ショートカットキー", "しょーとかっと", "ショットキー", "キーボード", "時短"],
+    tasks: [
+      { shot: "assets/shots/tool-excel-key.webp", page: true, title: "Excel のショートカットキーを調べる", out: "場面ごとのキー一覧と練習問題", tags: ["Ctrl", "Alt", "F2", "F4", "コピー", "貼り付け", "効率化"] },
     ],
   },
   {
