@@ -1,12 +1,14 @@
-name: 🎮 ゲームを登録する
-description: GAME WORLD にあなたのゲームを登録します（サイトの「ゲームを登録」フォームから開くと自動入力されます）
+name: 🎮 ゲーム・ツールを登録する
+description: あなたのゲームやツールを登録します（サイトの「登録する」から開くと自動入力されます）
 title: "[ゲーム登録] "
 labels: ["game-submission"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## ゲーム登録フォーム
+        ## 登録フォーム（ゲーム・ツール共通）
+        ツールの場合も、「ゲームID」「ゲーム名」などの欄にツールのものを入れてください。題名は `[ゲーム登録]` か `[ツール登録]` で始めてください。
+
         送信すると自動チェックが走り、結果がコメントされます。管理者が確認して `approved` ラベルを付けると、サイトに自動で公開されます。
         **ファイルで登録する場合**は、下の「ゲームファイル」欄に **zip ファイル** をドラッグ＆ドロップしてください（中に `index.html` が必要です）。
 
@@ -70,7 +72,7 @@ body:
     id: genres
     attributes:
       label: ジャンル
-      description: "カンマ区切り: action, casual, timing, party, puzzle, comedy, learn"
+      description: "カンマ区切り: action, casual, timing, party, puzzle, comedy ／ ツール: data, text, image, calc, time, dev, learn"
       placeholder: casual, comedy
     validations:
       required: true

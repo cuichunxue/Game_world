@@ -9,7 +9,7 @@ jobs:
     if: >
       (github.event.action == 'opened' || github.event.action == 'edited') &&
       github.event.issue.state == 'open' &&
-      startsWith(github.event.issue.title, '[ゲーム登録]')
+      (startsWith(github.event.issue.title, '[ゲーム登録]') || startsWith(github.event.issue.title, '[ツール登録]'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,7 +46,7 @@ jobs:
       github.event.action == 'labeled' &&
       github.event.label.name == 'approved' &&
       github.event.issue.state == 'open' &&
-      startsWith(github.event.issue.title, '[ゲーム登録]')
+      (startsWith(github.event.issue.title, '[ゲーム登録]') || startsWith(github.event.issue.title, '[ツール登録]'))
     runs-on: ubuntu-latest
     permissions:
       contents: write

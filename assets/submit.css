@@ -1,0 +1,118 @@
+/* registration */
+.reg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.reg-form{display:flex;flex-direction:column;gap:14px}
+.reg-form h3{margin:0;font:900 20px/1.3 var(--body)}
+.reg-form label,.reg-form legend{display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:800;color:var(--muted)}
+.reg-form em{font-style:normal;font-size:14px;color:var(--accent);margin-left:2px}
+.reg-form legend{display:block;padding:0;margin-bottom:6px}
+.reg-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.reg-form input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=color]),.reg-form textarea{width:100%;padding:10px 12px;background:var(--bg);border:1.5px solid var(--edge);border-radius:10px;font-size:16px;font-weight:500;color:var(--ink)}
+.reg-form input[aria-invalid=true],.reg-form textarea[aria-invalid=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
+.reg-form input[type=color]{width:100%;height:44px;padding:2px;background:var(--bg);border:1.5px solid var(--edge);border-radius:10px;cursor:pointer}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:start}
+.hint{margin:0;font-size:14px;color:var(--muted)}
+.hint.center{text-align:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--surface);border:1.5px solid var(--edge)!important;border-radius:14px}
+.seg label{display:block;cursor:pointer;color:var(--ink)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:10px;border-radius:10px;text-align:center;font:900 14px/1.3 var(--body)}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+span{outline:3px solid var(--accent)}
+.src-panel{display:flex;flex-direction:column;gap:6px}
+.src-panel[hidden]{display:none}
+.drop{position:relative;display:flex!important;flex-direction:column;align-items:center;gap:2px!important;padding:24px 16px;background:var(--bg);border:1.5px dashed var(--edge);border-radius:14px;text-align:center;cursor:pointer;transition:background .15s}
+.drop:hover,.drop.over{background:color-mix(in srgb,var(--accent) 25%,var(--bg))}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop-ico{font-size:36px}
+.drop-main{font:900 15px/1.3 var(--body);color:var(--ink)}
+.drop-sub{font-size:14px}
+.file-status{padding:10px 14px;border:1.5px solid var(--edge);border-radius:12px;font-size:14px;font-weight:800;background:var(--soft)}
+.file-status.ok{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.file-status.ng{background:color-mix(in srgb,var(--accent) 18%,var(--surface))}
+.file-status small{display:block;font-weight:500;color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills label{flex-direction:row!important;align-items:center;gap:4px!important;padding:5px 12px;border:2px solid var(--edge);border-radius:999px;cursor:pointer;color:var(--ink)!important;font-size:15px;background:var(--surface)}
+.pills input{margin:0;accent-color:var(--accent)}
+.pills label:has(input:checked){background:var(--ink);color:var(--bg)!important}
+.more{border:1.5px dashed var(--edge);border-radius:12px;padding:10px 14px}
+.more summary{cursor:pointer;font-weight:800;font-size:14px}
+.more[open] summary{margin-bottom:10px}
+.more[open]>*:not(summary){margin-top:10px}
+.agree{flex-direction:row!important;align-items:flex-start;gap:8px!important;color:var(--ink)!important;font-size:14px!important}
+.agree input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:0 0 auto}
+.form-errors{padding:12px 16px;background:color-mix(in srgb,var(--accent) 15%,var(--surface));border:2.5px solid var(--accent);border-radius:12px;font-size:14px;font-weight:800}
+.form-errors ul{margin:4px 0 0;padding-left:1.2em}
+.btn-wide{width:100%;font-size:18px;padding:14px}
+.reg-side{position:sticky;top:84px;display:flex;flex-direction:column;gap:16px}
+.side-label{margin:0;font:900 14px/1 var(--body);color:var(--muted)}
+.reg-preview .card{cursor:default}
+.next h4{margin:0 0 10px;font:900 17px/1.3 var(--body)}
+.next ol{margin:0 0 12px;padding-left:1.3em;font-size:14px}
+.next li{margin-bottom:6px}
+.next .btn{width:100%}
+.next .btn+.btn{margin-top:8px}
+.advanced{margin-top:28px;color:var(--muted);font-size:14px}
+.advanced summary{cursor:pointer;font-weight:800}
+@media (max-width:900px){
+  .reg{grid-template-columns:1fr}
+  .reg-side{position:static}
+  .reg-preview{max-width:340px}
+}
+@media (max-width:560px){
+  .row2,.row3{grid-template-columns:1fr}
+  .card-box{padding:18px}
+}
+
+/* P1: notes, draft, FAQ, GitHub guide, player hint */
+.note{margin:2px 0 0;padding:8px 12px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-radius:10px;font-size:14px;line-height:1.6;color:var(--ink)}
+.draft-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px}
+.link-btn{padding:0;background:none;border:0;color:var(--muted);font-size:14px;font-weight:800;text-decoration:underline;cursor:pointer}
+.link-btn:hover{color:var(--accent)}
+.hint a{color:inherit;font-weight:800}
+.faq{margin-top:32px;display:flex;flex-direction:column;gap:10px}
+.faq-title{margin:0 0 4px;font:900 20px/1.3 var(--body)}
+.faq details{background:var(--surface);border:1.5px solid var(--edge);border-radius:12px;padding:0 16px}
+.faq summary{position:relative;padding:12px 28px 12px 0;cursor:pointer;font-weight:800;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"＋";position:absolute;right:0;top:50%;transform:translateY(-50%);font:900 16px/1 var(--body);color:var(--accent)}
+.faq details[open] summary::after{content:"－"}
+.faq details p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.75}
+.faq details p a{color:var(--ink);font-weight:800}
+
+.gh-guide{margin:4px 0 14px}
+.gh-guide p.cap{margin:0 0 8px;font-size:14px;font-weight:800;color:var(--muted)}
+.gh-mock{position:relative;padding:12px;background:#ffffff;color:#1f2328;border:2px solid #d0d7de;border-radius:10px;font:500 11px/1.4 -apple-system,"Segoe UI","Hiragino Sans",sans-serif}
+.gh-top{display:flex;align-items:center;gap:6px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #d0d7de;font-weight:700}
+.gh-top i{width:14px;height:14px;border-radius:50%;background:#1f2328;display:inline-block}
+.gh-f{margin-bottom:7px}
+.gh-f b{display:block;margin-bottom:2px;font-size:10.5px}
+.gh-f>span{display:block;padding:4px 6px;background:#f6f8fa;border:1px solid #d0d7de;border-radius:5px;color:#59636e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-f>span.ok::before{content:"✓ ";color:#1a7f37;font-weight:700}
+.gh-f.gh-drop>span{padding:10px 6px;border:2px dashed #e8457a;background:#fff0f5;color:#b3264f;font-weight:700;text-align:center}
+.gh-f.chk>span{background:none;border:0;padding:0;color:#1f2328}
+.gh-btn{display:inline-block;margin-top:2px;padding:5px 12px;background:#1f883d;color:#fff;border-radius:6px;font-weight:700}
+.gh-mock .mk{display:inline-grid;vertical-align:middle;margin-left:6px;place-items:center;width:22px;height:22px;background:#e8457a;color:#fff;border:2px solid #2b1d14;border-radius:50%;font:900 12px/1 var(--body);box-shadow:0 2px 0 #2b1d14}
+.gh-dim{opacity:.45}
+
+
+
+/* ページの見出しと余白 */
+.submit{padding-block:36px 64px}
+.submit-head{margin-bottom:24px}
+.submit h1{font-size:clamp(28px,4vw,42px);font-weight:900}
+.card-box{padding:24px;background:var(--surface);border-radius:var(--r)}
+.reg-form label,.reg-form legend,.reg-form input:not([type=color]),.pills label,.seg span,.agree{min-height:0;font-size:16px}
+.reg-form label,.reg-form legend{color:var(--ink)}
+.seg legend{margin-bottom:6px}
+.seg{border:0!important;padding:0;background:none}
+.seg span{padding:12px;border:1.5px solid var(--edge)}
+.pills label{min-height:44px;padding:8px 16px}
+.pills input{accent-color:currentColor}
+.reg-form em{color:var(--ink)}
+.link-btn{min-height:44px;color:var(--ink)}
+.faq summary::after{color:var(--ink)}
+.agree input{width:24px;height:24px;margin-top:0}
+.faq details{border-width:1px}
+.faq summary{padding-block:14px}
+.steps{display:none}

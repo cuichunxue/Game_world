@@ -25,6 +25,8 @@
 html{height:100%;box-sizing:border-box}
 *,*::before,*::after{box-sizing:inherit}
 body{height:100%;overflow:hidden;background:#5f9e37;color:var(--ink);font-family:var(--body);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* .ov や .gap の display が hidden を打ち消し、結果画面が最初から出たままになるのを防ぐ */
+[hidden]{display:none!important}
 #app{position:relative;height:100%;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 

@@ -40,6 +40,7 @@ import { $, h, esc, fmt, toast, lsGet, lsSet, download, debounce, shapeSVG, pal 
 import { numValues, mean } from "./ml/stats.js";
 import { startTour } from "./tour.js";
 import { openReport } from "./reportui.js";
+import { dailyReportSample } from "./trial.js";
 import { connectNew, readDropped, buildCSV, shareState, encodeState, decodeState } from "./assist.js";
 import { glossaryList } from "./glossary.js";
 
@@ -113,18 +114,31 @@ canvas.emptyEl.addEventListener("click", (e) => {
   if (act === "paste") openPasteBox();
 });
 
+/* ---------- 目的から始める（ツール一覧の #start=… から開かれる） ---------- */
+const START = {
+  causes: { title: "不良やミスの原因をさがす", lead: "良い・悪いの列や、不良数の列がある表を用意してください。" },
+  trend: { title: "いつから変わったかを知る", lead: "日付や月の列がある表を用意してください。", type: "barchart" },
+  group: { title: "グループごとに集計する", lead: "", type: "groupby" },
+  outlier: { title: "いつもと違うデータを見つける", lead: "測定値など、数値の列が 2 つ以上ある表を用意してください。", sample: "factory", type: "mt" },
+  report: { title: "報告書を1枚にまとめる", lead: "" },
+};
+/** ツール一覧の貼り付け欄から渡された表（このタブの中だけで受け渡し、受け取ったら消す） */
+function takeHandoff() {
+  try { const t = sessionStorage.getItem("gw:handoff"); sessionStorage.removeItem("gw:handoff"); return t; } catch { return null; }
+}
+
 /* ---------- 貼り付けで取り込む（Excel でコピーした範囲＝タブ区切り） ---------- */
 const looksTabular = (t) => { const lines = t.trim().slice(0, 5000).split(/\r?\n/); return lines.length >= 2 && lines.slice(0, 10).filter((l) => /\t|,/.test(l)).length >= Math.min(2, lines.length - 1); };
 /** 読み込んだ直後：表と「気づき」を重ならないように並べて開く（狭い画面では「気づき」だけ） */
-function openImported({ file, table, insights }) {
+function openImported({ file, table, insights }, main = insights) {
   setTimeout(() => {
     canvas.fit();
     if (file.status === "error") return openPanel(file);
     const left = $("#canvas").getBoundingClientRect().left + 8, room = innerWidth - left - 8;
-    if (room < 760) return openPanel(insights);
+    if (room < 760) return openPanel(main);
     const w = Math.floor((room - 10) / 2), hgt = Math.max(320, Math.min(500, Math.round(innerHeight * 0.56))), y = innerHeight - hgt - 8;
     openPanel(table, { x: left, y, w, h: hgt });
-    openPanel(insights, { x: left + w + 10, y, w, h: hgt });
+    openPanel(main, { x: left + w + 10, y, w, h: hgt });
     canvas.reveal(y);
   }, 80);
 }
@@ -138,26 +152,55 @@ function importedToast(file, lead) {
   }, 120);
 }
 const pasteName = () => `貼り付け ${new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}`;
-function importText(text, at) {
+function importText(text, at, goal, name = pasteName()) {
   if (!looksTabular(text)) { toast("表として読み取れませんでした。見出し行を含めて 2 行以上・2 列以上の範囲をコピーしてください。", { type: "error", ms: 4800 }); return false; }
-  const made = buildCSV({ text, encoding: "UTF-8", name: pasteName() }, at || canvas.freeSpot());
-  openImported(made);
-  importedToast(made.file, "貼り付けた表");
+  const made = buildCSV({ text, encoding: "UTF-8", name }, at || canvas.freeSpot());
+  const main = goalNode(made.file, goal);
+  // 変化を知りたいときは、文章（気づき）とグラフを並べる。それ以外は表と結果を並べる
+  openImported(goal === "trend" ? { ...made, table: made.insights } : made, main || made.insights);
+  if (!name.startsWith("見本")) importedToast(made.file, "貼り付けた表");
+  if (goal === "report") setTimeout(() => { if (made.file.status !== "error") openReport(); }, 700);
   return true;
 }
-/** 入口の「Excel から貼り付け」：貼り付け先の枠を出す */
-function openPasteBox() {
+/** 目的に合うウィジェットを読み込んだ表につなぐ（「気づき」で足りる目的では何も足さない） */
+function goalNode(src, goal) {
+  const type = START[goal]?.type;
+  if (!type || src.status === "error") return null;
+  const n = engine.get(connectNew(src, type, canvas.freeSpot).id);
+  // 集計は「全体で 1 行」から始まるので、最初の分類の列（2〜30 種類）でまとめておく
+  if (type === "groupby") setTimeout(() => {
+    const cat = src.outputs?.Data?.columns.find((c) => c.type === "cat" && !c.date && !c.ignore && c.values?.length >= 2 && c.values.length <= 30);
+    if (cat && !n.params.keys.length) engine.setParams(n.id, { keys: [cat.name] });
+  }, 60);
+  return n;
+}
+/** 入口の「Excel から貼り付け」：貼り付け先の枠を出す。goal があれば、その目的の結果まで開く */
+function openPasteBox(goal) {
+  const st = START[goal];
   const ta = h("textarea", { class: "paste-box tall", rows: 8, "aria-label": "表を貼り付ける欄", placeholder: "Excel で表の範囲（見出し行も含めて）を選んでコピーし、ここで Ctrl+V（Mac は ⌘+V）" });
   const go = h("button", { type: "button", class: "btn primary" }, "読み込む");
+  const trial = st ? h("button", { type: "button", class: "btn" }, "見本のデータで試す") : "";
   const body = h("div", { class: "pn-body paste-win" },
-    h("p", {}, "見出し行を含めて範囲をコピーし、下の枠に貼り付けると、すぐに読み込みます。Google スプレッドシートや Web ページの表、CSV のテキストも使えます。"),
-    ta, h("div", { class: "row-end" }, go),
+    h("p", {}, (st ? st.lead : "") + "見出し行を含めて範囲をコピーし、下の枠に貼り付けると、すぐに読み込みます。Google スプレッドシートや Web ページの表、CSV のテキストも使えます。"),
+    ta, h("div", { class: "row-end" }, trial, go),
     h("p", { class: "pn-note" }, "🔒 貼り付けたデータはこのブラウザの中だけで処理し、外部には送信されません。"));
-  const w = floatWindow("📋 Excel から貼り付け", body, { width: 560, height: 400 });
-  const take = (text) => { if (importText(text)) w.close(); };
+  const w = floatWindow(st ? `📋 ${st.title}` : "📋 Excel から貼り付け", body, { width: 560, height: 400 });
+  const take = (text) => { if (importText(text, undefined, goal)) w.close(); };
+  if (st) trial.addEventListener("click", () => { w.close(); startSample(goal); });
   ta.addEventListener("paste", (e) => { const t = e.clipboardData?.getData("text/plain"); if (t) { e.preventDefault(); ta.value = t; take(t); } });
   go.addEventListener("click", () => take(ta.value));
   setTimeout(() => ta.focus(), 30);
+}
+/** 見本のデータで、その目的の結果まで一気に開く。異常検知だけは、設備データの見本を使う */
+function startSample(goal) {
+  closeAllPanels();
+  const { sample, title } = START[goal];
+  if (sample) {
+    const p = canvas.freeSpot();
+    const src = engine.addNode("sample", p.x, p.y, { dataset: sample }), n = goalNode(src, goal);
+    setTimeout(() => { canvas.fit(); openPanel(n); }, 120);
+  } else importText(dailyReportSample(), undefined, goal, "見本：製造日報（架空）");
+  setTimeout(() => toast(`見本のデータ（架空）で「${title}」を開きました。自分の表は、いつでも Ctrl+V で貼り付けられます。`, { ms: 5200 }), 150);
 }
 // 画面のどこでも（入力欄の外で）Ctrl+V → 表なら読み込む
 document.addEventListener("paste", (e) => {
@@ -383,7 +426,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ---------- 起動 ---------- */
-// GAME WORLD の中（iframe）で開かれたときは、ロゴで外側ごと戻る
+// ほかのページの中（iframe）で開かれたときは、ロゴで外側ごと戻る
 if (window.top !== window.self) $(".brand").target = "_top";
 const saved = lsGet(SAVE_KEY, null);
 if (saved?.widgets?.length) {
@@ -401,5 +444,15 @@ if (location.hash.startsWith("#wf=")) {
     toast(`共有されたワークフローを開きました。${needFile ? "File をダブルクリックして、CSV を選ぶか表を貼り付けてください。" : "ウィジェットをダブルクリックして中を見てみよう。"}`, { ms: 5000 });
   }).catch(() => toast("共有リンクが壊れているようです。", { type: "error" }))
     .finally(() => history.replaceState(null, "", location.pathname + location.search));
+} else if (location.hash.startsWith("#start=")) {
+  const [goal, how] = location.hash.slice(7).split("&"), text = takeHandoff();
+  history.replaceState(null, "", location.pathname + location.search);
+  setTimeout(() => {
+    if (text && importText(text, undefined, goal)) return;
+    if (START[goal] && how === "try") return startSample(goal);
+    if (goal === "tour") return startTour(true, 1);
+    if (goal === "demo" && !engine.nodes.size) return loadDemo();
+    if (START[goal] || goal === "paste") openPasteBox(goal);
+  }, 150);
 } else if (saved?.widgets?.length) toast("前回の作業を復元しました。白紙から始めるときは「🗒️ 新規」を押します。", { ms: 3800 });
 window.__dml = { engine, store, bus, open: (id) => openPanel(engine.get(id)) }; // デバッグ用

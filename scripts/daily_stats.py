@@ -149,8 +149,8 @@ def notify() -> int:
         body = (
             f"### 🎉 {p['step']:,} プレイ突破！\n\n"
             f"@{p['author']} さんの **{p['title']}** が、累計 **{p['plays']:,} プレイ**になりました。おめでとうございます！\n\n"
-            f"- ▶ ゲーム: {site}#game={urllib.parse.quote(p['id'])}\n"
-            f"- 📈 あなたのページ（順位・7日間の推移・リアクション）: {site}#creator={urllib.parse.quote(p['author'])}\n\n"
+            f"- ▶ 作品: {site}#game={urllib.parse.quote(p['id'])}\n"
+            f"- 📈 あなたのページ（7日間の推移・届いた感想）: {site}games/#creator={urllib.parse.quote(p['author'])}\n\n"
             "_この通知は節目（100・500・1,000 … プレイ）ごとに自動で届きます。_"
         )
         req = urllib.request.Request(

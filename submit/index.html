@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ja" data-root="../" data-hub="game">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>作品を登録する｜TOOL WORLD ／ GAME WORLD</title>
+<meta name="description" content="自分で作ったブラウザのツールやゲームを、無料で登録できます。">
+<meta property="og:title" content="作品を登録する｜TOOL WORLD ／ GAME WORLD">
+<meta property="og:description" content="自分で作ったブラウザのツールやゲームを、無料で登録できます。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffd43b'/><path d='M8 9h16v5h-5v10h-6V14H8z' fill='%231d1233'/></svg>">
+<script>try{const t=JSON.parse(localStorage.getItem("gw:theme"));if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/submit.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header class="top"><div class="wrap">
+  <nav class="hubs" aria-label="サイトの切り替え">
+    <a href="../">ツール</a>
+    <a href="../games/">ゲーム</a>
+  </nav>
+  <a class="btn add" href="../submit/" aria-current="page" data-ic="plus" aria-label="作品を登録する"><span>登録する</span></a>
+  <button class="icon-btn" type="button" data-theme-btn aria-label="明るさを切り替える" data-ic="theme"></button>
+</div></header>
+<main id="main" tabindex="-1">
+<section class="wrap submit">
+  <div class="submit-head"><h1>作ったものを、並べよう。</h1>
+    <p>入力 → GitHub で送信 → 確認のあと公開。確認の目安は <b><span data-review-days>3</span>日以内</b>、無料です。</p></div>
+      <div class="reg">
+        <form class="reg-form card-box" id="regForm" novalidate>
+          <fieldset class="seg kind">
+            <legend>何を登録しますか？</legend>
+            <label><input type="radio" name="kind" value="tool"><span>ツール</span></label>
+            <label><input type="radio" name="kind" value="game" checked><span>ゲーム</span></label>
+          </fieldset>
+
+          <fieldset class="seg">
+            <legend>どうやって登録しますか？</legend>
+            <label><input type="radio" name="source" value="url" checked><span>公開中の URL</span></label>
+            <label><input type="radio" name="source" value="file"><span>HTML / zip ファイル</span></label>
+          </fieldset>
+
+          <div class="src-panel" data-src="url">
+            <label><span>URL <em>必須</em></span>
+              <input name="url" type="url" inputmode="url" placeholder="https://your-name.github.io/my-game/">
+            </label>
+            <p class="hint">GitHub Pages・itch.io・自分のサイトなど、https で公開されている URL。</p>
+            <p class="note">サイトによってはサイト内での表示（埋め込み）を拒否するため、その場合は「別のタブで開く」になります。確実にサイト内で開きたいなら「HTML / zip ファイル」がおすすめです。</p>
+          </div>
+
+          <div class="src-panel" data-src="file" hidden>
+            <label class="drop" id="drop">
+              <input type="file" id="fileInput" accept=".html,.htm,.zip,text/html,application/zip">
+              <span class="drop-main">HTML または zip をここにドロップ</span>
+              <span class="drop-sub">またはクリックして選択（20MB まで）</span>
+            </label>
+            <div class="file-status" id="fileStatus" hidden></div>
+            <p class="hint">HTML 1枚の作品はそのまま選べば自動で zip にします。画像や音声がある場合は、<code>index.html</code> を含むフォルダごと zip にしてください。</p>
+          </div>
+
+          <div class="row2">
+            <label><span>名前 <em>必須</em></span><input name="title" maxlength="60" placeholder="My Awesome Game"></label>
+            <label><span>ID（URL に使う英数字） <em>必須</em></span><input name="id" maxlength="40" placeholder="my-awesome-game" autocapitalize="off" spellcheck="false"></label>
+          </div>
+          <label><span>キャッチコピー <em>必須</em></span><input name="catch" maxlength="60" placeholder="ひとことで魅力を！"></label>
+          <label><span>説明文 <em>必須</em></span><textarea name="desc" rows="3" maxlength="600" placeholder="何ができる？ 使い方・遊び方は？"></textarea></label>
+
+          <fieldset>
+            <legend>ジャンル <em>必須</em></legend>
+            <div class="pills" id="regGenres"></div>
+          </fieldset>
+
+          <div class="row3">
+            <label>1回の時間（分）<input name="minutes" type="number" min="1" max="120" value="1"></label>
+            <fieldset>
+              <legend>対応端末</legend>
+              <div class="pills">
+                <label><input type="checkbox" name="devices" value="pc" checked>パソコン</label>
+                <label><input type="checkbox" name="devices" value="mobile" checked>スマホ</label>
+              </div>
+            </fieldset>
+            <label>対応言語<input name="langs" value="日本語" placeholder="日本語, English"></label>
+          </div>
+
+          <div class="row3">
+            <label>サムネ絵文字<input name="emoji" maxlength="8" placeholder="🚀"></label>
+            <label>サムネ色 1<input name="c1" type="color" value="#4d9bff"></label>
+            <label>サムネ色 2<input name="c2" type="color" value="#ff5a8f"></label>
+          </div>
+
+          <details class="more">
+            <summary>クリエイター情報（任意・初回のみ反映）</summary>
+            <div class="row2">
+              <label>表示名<input name="creator_name" maxlength="30" placeholder="空欄なら GitHub ユーザー名"></label>
+              <label>アバター絵文字<input name="creator_avatar" maxlength="8" placeholder="😎"></label>
+            </div>
+            <label>自己紹介<textarea name="creator_bio" rows="2" maxlength="120" placeholder="どんなものを作っていますか？"></textarea></label>
+          </details>
+
+          <label class="agree"><input type="checkbox" name="agree"> ブラウザだけで動き、不正な通信をせず、自分が権利を持つ素材だけを使っています</label>
+
+          <div class="form-errors" id="formErrors" role="alert" hidden></div>
+          <div class="draft-bar">
+            <span id="draftState" class="hint">入力内容はこのブラウザに自動で下書き保存されます</span>
+            <button class="link-btn" type="button" id="clearDraft">入力をクリア</button>
+          </div>
+          <button class="btn main btn-wide" type="submit">GitHub で送信する</button>
+          <p class="hint center">※ 送信には無料の GitHub アカウントが必要です（<a href="https://github.com/signup" target="_blank" rel="noopener">アカウントを作る</a>）</p>
+        </form>
+
+        <aside class="reg-side">
+          <h2 class="side-label">一覧での見え方</h2>
+          <div id="regPreview" class="reg-preview"></div>
+          <div class="next card-box" id="nextSteps" hidden></div>
+        </aside>
+      </div>
+
+      <div class="faq">
+        <h3 class="faq-title">よくある質問</h3>
+        <details>
+          <summary>審査にはどれくらいかかりますか？</summary>
+          <p>自動チェックは送信から数十秒で終わり、結果が Issue にコメントされます。その後の管理者による確認は、目安として <b><span data-review-days>3</span> 日以内</b>です。公開されると Issue にコメントが付き、GitHub から通知メールが届きます。</p>
+        </details>
+        <details>
+          <summary>お金はかかりますか？ GitHub のアカウントは必要ですか？</summary>
+          <p>登録も掲載も無料です。送信には GitHub のアカウント（無料）が必要です。お持ちでない場合は <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> から数分で作れます。</p>
+        </details>
+        <details>
+          <summary>どんな作品を登録できますか？</summary>
+          <p>ブラウザだけで動く HTML / JavaScript のツールとゲームです。ファイルで登録する場合は zip で 20MB まで（展開後 50MB・500 ファイルまで）、中に <code>index.html</code> が必要です。外部への不正な通信や個人情報の収集をするもの、他人の権利を侵害するものは登録できません。</p>
+        </details>
+        <details>
+          <summary>URL とファイル、どちらで登録すればいいですか？</summary>
+          <p>すでに自分のサイトや itch.io などで公開しているなら URL が手軽です。ただしサイトによってはサイト内での表示を拒否するため、その場合は新しいタブで開いて遊ぶ形になります。まだ公開していない、またはサイト内で確実に遊んでほしい場合はファイルで登録してください。</p>
+        </details>
+        <details>
+          <summary>画像や音声がある作品の zip はどう作りますか？</summary>
+          <p><b>Windows:</b> 作品のフォルダを右クリック →「圧縮先」→「ZIP ファイル」。<b>Mac:</b> フォルダを右クリック →「"フォルダ名"を圧縮」。フォルダの中に <code>index.html</code> がある状態で圧縮してください。</p>
+        </details>
+        <details>
+          <summary>著作権や権利はどうなりますか？</summary>
+          <p>作品の著作権は作者のあなたに残ります。このサイトは、サイト上での掲載・配信のためにだけ使います。ファイル登録の場合、作品のファイルはこのサイトの公開リポジトリに保存されるため、誰でも中身を見られる点にご注意ください。</p>
+        </details>
+        <details>
+          <summary>公開した作品の反応はどこで見られますか？</summary>
+          <p>作品の詳細の下にある作者名を押すと、<b>あなたのページ</b>が開きます。作品ごとの回数、7日間の動き、届いた感想の数を1画面で確認できます。公開完了のコメントにもリンクが載っているので、ブックマークしておくと便利です。</p>
+        </details>
+        <details>
+          <summary>公開後に更新や削除はできますか？</summary>
+          <p><b>削除：</b>作品の詳細の下にある「削除を依頼」から送信してください。登録したときと同じ GitHub アカウントで送ると、<b>自動ですぐに削除</b>されます。作者以外の方からの依頼（権利侵害の報告など）は、管理者が確認してから対応します。<br><b>更新：</b>いったん削除してから、同じ ID で登録し直してください。</p>
+        </details>
+      </div>
+
+      <details class="advanced">
+        <summary>上級者向け：Pull Request で直接追加する</summary>
+        <p>リポジトリを Fork し、<code>games/&lt;ID&gt;/</code> に作品を置いて <code>games.js</code> の <code>GAMES</code> に1件追加し、Pull Request を送ってください。詳しくは README を参照。</p>
+      </details>
+</section>
+</main>
+<footer class="foot-bar"><div class="wrap">
+  <p><a href="../">ツール</a><a href="../games/">ゲーム</a><a href="../submit/">作品を登録する</a><a href="https://github.com/cuichunxue/Game_world" target="_blank" rel="noopener">GitHub</a></p>
+  <p>作品の著作権は、それぞれの作者にあります。</p>
+</div></footer>
+<script src="../games.js"></script>
+<script src="../community.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/submit.js"></script>
+</body>
+</html>

@@ -25,7 +25,8 @@ GAMES_DIR = ROOT / "games"
 CATALOG = ROOT / "games.js"
 COMMUNITY = ROOT / "community.js"
 
-GENRES = {"action", "casual", "timing", "party", "puzzle", "comedy", "learn"}
+TOOL_GENRES = {"data", "text", "image", "calc", "time", "dev", "learn"}  # games.js の GENRES で kind:"tool" のもの
+GENRES = {"action", "casual", "timing", "party", "puzzle", "comedy"} | TOOL_GENRES
 DEVICES = {"pc", "mobile"}
 ID_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -289,12 +290,19 @@ def site_url() -> str:
     return f"https://{host}/" if repo.lower() == host else f"https://{host}/{repo}/"
 
 
+def page_url(entry: dict) -> str:
+    """作品のページ。ツールはトップ、ゲームは games/ に並ぶ（ジャンルがすべてツール用ならツール）。"""
+    genres = entry.get("genres") or []
+    tool = bool(genres) and all(g in TOOL_GENRES for g in genres)
+    return f"{site_url()}{'#tool=' if tool else 'games/#game='}{urllib.parse.quote(entry['id'])}"
+
+
 def share_block(entry: dict) -> str:
-    url = f"{site_url()}#game={urllib.parse.quote(entry['id'])}"
-    text = f"「{entry['title']}」を GAME WORLD で公開しました！ {entry['catch']} #GAMEWORLD #個人開発 #ミニゲーム".replace("`", "'")
+    url = page_url(entry)
+    text = f"「{entry['title']}」を公開しました！ {entry['catch']} #個人開発".replace("`", "'")
     intent = "https://twitter.com/intent/tweet?" + urllib.parse.urlencode({"text": text, "url": url})
     return (
-        f"▶ **遊ぶ・共有する:** {url}\n\n"
+        f"▶ **開く・共有する:** {url}\n\n"
         f"[𝕏 でシェアする]({intent})\n\n"
         "シェア用の文面（コピーして使えます）:\n\n"
         f"```\n{text}\n{url}\n```"
@@ -364,11 +372,11 @@ def main() -> int:
     output("ok", "true")
     output("game_id", entry["id"])
     comment_path.write_text(
-        f"### 🎉 公開しました！\n\n**{entry['title']}** を GAME WORLD に追加しました。"
+        f"### 🎉 公開しました！\n\n**{entry['title']}** をサイトに追加しました。"
         "\nサイトに反映されるまで数分かかることがあります。登録ありがとうございました！\n\n"
         + share_block(entry)
-        + f"\n\n📈 **あなたのページ:** {site_url()}#creator={urllib.parse.quote(login)}\n"
-        "作品ごとのプレイ数・全体での順位・プレイヤーからのリアクション（😂 🔥 👍）をここでいつでも確認できます。ブックマークしておくと便利です。",
+        + f"\n\n📈 **あなたのページ:** {site_url()}games/#creator={urllib.parse.quote(login)}\n"
+        "作品ごとの回数・7日間の動き・届いた感想をここでいつでも確認できます。ブックマークしておくと便利です。",
         encoding="utf-8",
     )
     return 0

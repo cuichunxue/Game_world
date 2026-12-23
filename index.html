@@ -1,316 +1,59 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-root="" data-hub="tool">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GAME WORLD｜みんなのゲーム広場</title>
-<meta name="description" content="個人開発者たちのミニゲームが集まる広場。遊んで、見つけて、あなたの作品も投稿しよう。">
-<meta property="og:title" content="GAME WORLD｜みんなのゲーム広場">
-<meta property="og:description" content="個人開発者たちのミニゲームが集まる広場。遊んで、見つけて、あなたの作品も投稿しよう。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<title>TOOL WORLD｜やりたいことから選べる、ブラウザの道具箱</title>
+<meta name="description" content="登録もインストールもいらない、ブラウザだけで使えるツール集。やりたいことを選んで、Excel の表を貼るだけで始められます。">
+<meta property="og:title" content="TOOL WORLD｜やりたいことから選べる、ブラウザの道具箱">
+<meta property="og:description" content="登録もインストールもいらない、ブラウザだけで使えるツール集。やりたいことを選んで、Excel の表を貼るだけで始められます。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23167a5b'/><path d='M8 9h16v5h-5v10h-6V14H8z' fill='white'/></svg>">
+<script>try{const t=JSON.parse(localStorage.getItem("gw:theme"));if(t)document.documentElement.dataset.theme=t}catch{}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<a class="skip" href="#games">メインへスキップ</a>
-
-<header class="site-header">
-  <div class="wrap header-in">
-    <a class="logo" href="#top" aria-label="GAME WORLD トップへ">
-      <span class="logo-mark">🎮</span>
-      <span class="logo-text">GAME<b>WORLD</b></span>
-    </a>
-    <nav class="nav" aria-label="メイン">
-      <a href="#ranking">ランキング</a>
-      <a href="#games">ゲーム</a>
-      <a href="#creators">クリエイター</a>
-      <a href="#submit" class="nav-cta">＋ 登録</a>
-    </nav>
-    <button class="icon-btn" id="themeBtn" type="button" aria-label="ライト／ダーク切り替え">🌓</button>
+<a class="skip" href="#main">本文へ</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./">TOOL WORLD</a>
+  <nav class="hubs" aria-label="サイトの切り替え">
+    <a href="./" aria-current="page">ツール</a>
+    <a href="games/">ゲーム</a>
+  </nav>
+  <a class="btn add" href="submit/?kind=tool" data-ic="plus" aria-label="作品を登録する"><span>登録する</span></a>
+  <button class="icon-btn" type="button" data-theme-btn aria-label="明るさを切り替える" data-ic="theme"></button>
+</div></header>
+<main id="main" tabindex="-1">
+<section class="wrap desk">
+  <div class="desk-head">
+    <h1>何を片づけますか？</h1>
+    <div class="find"><label class="sr" for="q">やりたいことで探す</label><span data-ic="search"></span><input id="q" type="search" data-search autocomplete="off" placeholder="例：不良の原因、集計、報告書"><kbd aria-hidden="true">/</kbd></div>
   </div>
-</header>
+  <p class="sr" id="found" role="status"></p>
+  <div id="back" class="again" hidden></div>
+  <div class="bench">
+    <ul class="tasks" id="tasks" aria-label="やりたいこと"></ul>
+    <section class="stage" id="stage" aria-live="polite" aria-label="選んだことの内容"></section>
+  </div>
+  <div id="none" class="none" hidden></div>
+</section>
+<section class="wrap box" aria-labelledby="boxH"><h2 id="boxH">道具の一覧</h2><div class="tools" id="tools"></div></section>
 
-<main id="top">
-  <!-- HERO -->
-  <section class="hero">
-    <div class="wrap hero-in">
-      <div class="hero-copy">
-        <p class="eyebrow">INDIE MINI GAME HUB</p>
-        <h1>みんなの<br><span class="hl">ゲーム広場</span></h1>
-        <p class="lead">個人開発者がつくった、ちょっとヘンで、ちょっと中毒になるミニゲームが集まる場所。ブラウザですぐ遊べて、あなたの作品もここに並べられます。</p>
-        <div class="hero-cta">
-          <a class="btn btn-primary" href="#games">ゲームで遊ぶ ▶</a>
-          <button class="btn" id="randomBtn" type="button">🎲 ランダムで1本</button>
-          <a class="btn btn-yolk" href="#submit">＋ ゲームを登録</a>
-        </div>
-        <dl class="stats">
-          <div><dt>ゲーム</dt><dd id="statGames">0</dd></div>
-          <div><dt>クリエイター</dt><dd id="statCreators">0</dd></div>
-          <div><dt>総プレイ数</dt><dd id="statPlays">–</dd></div>
-        </dl>
-      </div>
-      <div class="hero-pick" id="pick" aria-live="polite"></div>
-    </div>
-  </section>
-
-  <!-- RANKING -->
-  <section class="section rank-sec" id="ranking">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2><span class="tag-num">🏆</span>人気ランキング</h2>
-        <p class="sec-sub" id="rankSub">「遊ぶ」が押された回数。同じ端末からは6時間に1回だけ数えます。</p>
-      </div>
-      <div class="rank-tabs" role="tablist" aria-label="ランキングの期間">
-        <button class="chip" type="button" role="tab" data-period="week" aria-pressed="true">今週</button>
-        <button class="chip" type="button" role="tab" data-period="all" aria-pressed="false">累計</button>
-      </div>
-      <ol class="ranking" id="rankList" aria-live="polite"></ol>
-    </div>
-  </section>
-
-  <!-- GAMES -->
-  <section class="section" id="games">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2><span class="tag-num">01</span>ゲーム一覧</h2>
-        <p class="sec-sub" id="resultCount"></p>
-      </div>
-
-      <div class="toolbar">
-        <label class="search">
-          <span aria-hidden="true">🔍</span>
-          <input id="q" type="search" placeholder="ゲーム名・作者・キーワードで検索" autocomplete="off">
-        </label>
-        <div class="tool-right">
-          <label class="select">
-            <span class="sr">並び替え</span>
-            <select id="sort">
-              <option value="new">新着順</option>
-              <option value="popular">人気順</option>
-              <option value="old">古い順</option>
-              <option value="name">名前順</option>
-              <option value="short">短い順</option>
-            </select>
-          </label>
-          <button class="chip-btn" id="favOnly" type="button" aria-pressed="false">♥ お気に入り</button>
-        </div>
-      </div>
-      <div class="chips" id="genreChips" role="group" aria-label="ジャンルで絞り込み"></div>
-      <div class="active-filter" id="activeFilter" hidden></div>
-
-      <div class="grid" id="grid"></div>
-      <p class="empty" id="empty" hidden>条件に合うゲームが見つかりませんでした 😢</p>
-    </div>
-  </section>
-
-  <!-- CREATORS -->
-  <section class="section alt" id="creators">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2><span class="tag-num">02</span>クリエイター</h2>
-        <p class="sec-sub">ゲームを作っている人たち。クリックで作品・プレイ数・順位をまとめたページが開きます。</p>
-      </div>
-      <div class="creators" id="creatorList"></div>
-    </div>
-  </section>
-
-  <!-- SUBMIT -->
-  <section class="section" id="submit">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2><span class="tag-num">03</span>あなたのゲームを登録しよう</h2>
-        <p class="sec-sub">URL でも、ゲームファイルでも OK。管理者の確認後にサイトに並びます。</p>
-      </div>
-      <ol class="steps">
-        <li>
-          <span class="step-n">1</span>
-          <h3>フォームに入力</h3>
-          <p>公開済みのゲームなら <b>URL</b>、まだなら <b>HTML / zip ファイル</b> を選んで、ゲームの情報を入力します。</p>
-        </li>
-        <li>
-          <span class="step-n">2</span>
-          <h3>GitHub で送信</h3>
-          <p>入力内容が入った GitHub の画面が開くので、送信ボタンを押すだけ。ファイルの場合は zip をドラッグ＆ドロップ。</p>
-        </li>
-        <li>
-          <span class="step-n">3</span>
-          <h3>確認して公開</h3>
-          <p>自動チェックの結果がすぐ届きます。管理者が承認すると、数分でサイトに公開されます。</p>
-        </li>
-      </ol>
-
-      <div class="reg">
-        <form class="reg-form card-box" id="regForm" novalidate>
-          <h3>🎮 ゲーム登録フォーム</h3>
-
-          <fieldset class="seg" role="radiogroup" aria-label="登録方法">
-            <label><input type="radio" name="source" value="url" checked><span>🔗 URL で登録</span></label>
-            <label><input type="radio" name="source" value="file"><span>📦 ファイルで登録</span></label>
-          </fieldset>
-
-          <div class="src-panel" data-src="url">
-            <label><span>ゲームURL <em>必須</em></span>
-              <input name="url" type="url" inputmode="url" placeholder="https://your-name.github.io/my-game/">
-            </label>
-            <p class="hint">GitHub Pages・itch.io・自分のサイトなど、https で公開されている URL。</p>
-            <p class="note">ℹ️ サイトによってはサイト内での表示（埋め込み）を拒否するため、その場合プレイヤーは「新しいタブで開く」で遊びます。自分のゲームを確実にサイト内で遊んでもらいたいなら「ファイルで登録」がおすすめです。</p>
-          </div>
-
-          <div class="src-panel" data-src="file" hidden>
-            <label class="drop" id="drop">
-              <input type="file" id="fileInput" accept=".html,.htm,.zip,text/html,application/zip">
-              <span class="drop-ico">📦</span>
-              <span class="drop-main">HTML または zip をここにドロップ</span>
-              <span class="drop-sub">またはクリックして選択（20MB まで）</span>
-            </label>
-            <div class="file-status" id="fileStatus" hidden></div>
-            <p class="hint">HTML 1枚のゲームはそのまま選べば自動で zip にします。画像や音声がある場合は、<code>index.html</code> を含むフォルダごと zip にしてください。</p>
-          </div>
-
-          <div class="row2">
-            <label><span>ゲーム名 <em>必須</em></span><input name="title" maxlength="60" placeholder="My Awesome Game"></label>
-            <label><span>ゲームID <em>必須</em></span><input name="id" maxlength="40" placeholder="my-awesome-game" autocapitalize="off" spellcheck="false"></label>
-          </div>
-          <label><span>キャッチコピー <em>必須</em></span><input name="catch" maxlength="60" placeholder="ひとことで魅力を！"></label>
-          <label><span>説明文 <em>必須</em></span><textarea name="desc" rows="3" maxlength="600" placeholder="どんなゲーム？ 遊び方は？"></textarea></label>
-
-          <fieldset>
-            <legend>ジャンル <em>必須</em></legend>
-            <div class="pills" id="regGenres"></div>
-          </fieldset>
-
-          <div class="row3">
-            <label>プレイ時間（分）<input name="minutes" type="number" min="1" max="120" value="1"></label>
-            <fieldset>
-              <legend>対応端末</legend>
-              <div class="pills">
-                <label><input type="checkbox" name="devices" value="pc" checked>💻 PC</label>
-                <label><input type="checkbox" name="devices" value="mobile" checked>📱 スマホ</label>
-              </div>
-            </fieldset>
-            <label>対応言語<input name="langs" value="日本語" placeholder="日本語, English"></label>
-          </div>
-
-          <div class="row3">
-            <label>サムネ絵文字<input name="emoji" maxlength="8" placeholder="🚀"></label>
-            <label>サムネ色 1<input name="c1" type="color" value="#4d9bff"></label>
-            <label>サムネ色 2<input name="c2" type="color" value="#ff5a8f"></label>
-          </div>
-
-          <details class="more">
-            <summary>クリエイター情報（任意・初回のみ反映）</summary>
-            <div class="row2">
-              <label>表示名<input name="creator_name" maxlength="30" placeholder="空欄なら GitHub ユーザー名"></label>
-              <label>アバター絵文字<input name="creator_avatar" maxlength="8" placeholder="😎"></label>
-            </div>
-            <label>自己紹介<textarea name="creator_bio" rows="2" maxlength="120" placeholder="どんなゲームを作っていますか？"></textarea></label>
-          </details>
-
-          <label class="agree"><input type="checkbox" name="agree"> ブラウザだけで動き、不正な通信をせず、自分が権利を持つ素材だけを使っています</label>
-
-          <div class="form-errors" id="formErrors" role="alert" hidden></div>
-          <div class="draft-bar">
-            <span id="draftState" class="hint">入力内容はこのブラウザに自動で下書き保存されます</span>
-            <button class="link-btn" type="button" id="clearDraft">入力をクリア</button>
-          </div>
-          <button class="btn btn-primary btn-wide" type="submit">GitHub で送信する ↗</button>
-          <p class="hint center">※ 送信には無料の GitHub アカウントが必要です（<a href="https://github.com/signup" target="_blank" rel="noopener">アカウントを作る ↗</a>）</p>
-        </form>
-
-        <aside class="reg-side">
-          <p class="side-label">プレビュー</p>
-          <div id="regPreview" class="reg-preview"></div>
-          <div class="next card-box" id="nextSteps" hidden></div>
-        </aside>
-      </div>
-
-      <div class="faq">
-        <h3 class="faq-title">よくある質問</h3>
-        <details>
-          <summary>審査にはどれくらいかかりますか？</summary>
-          <p>自動チェックは送信から数十秒で終わり、結果が Issue にコメントされます。その後の管理者による確認は、目安として <b><span data-review-days>3</span> 日以内</b>です。公開されると Issue にコメントが付き、GitHub から通知メールが届きます。</p>
-        </details>
-        <details>
-          <summary>お金はかかりますか？ GitHub のアカウントは必要ですか？</summary>
-          <p>登録も掲載も無料です。送信には GitHub のアカウント（無料）が必要です。お持ちでない場合は <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> から数分で作れます。</p>
-        </details>
-        <details>
-          <summary>どんなゲームを登録できますか？</summary>
-          <p>ブラウザだけで動く HTML / JavaScript のゲームです。ファイルで登録する場合は zip で 20MB まで（展開後 50MB・500 ファイルまで）、中に <code>index.html</code> が必要です。外部への不正な通信や個人情報の収集をするもの、他人の権利を侵害するものは登録できません。</p>
-        </details>
-        <details>
-          <summary>URL とファイル、どちらで登録すればいいですか？</summary>
-          <p>すでに自分のサイトや itch.io などで公開しているなら URL が手軽です。ただしサイトによってはサイト内での表示を拒否するため、その場合は新しいタブで開いて遊ぶ形になります。まだ公開していない、またはサイト内で確実に遊んでほしい場合はファイルで登録してください。</p>
-        </details>
-        <details>
-          <summary>画像や音声があるゲームの zip はどう作りますか？</summary>
-          <p><b>Windows:</b> ゲームのフォルダを右クリック →「圧縮先」→「ZIP ファイル」。<b>Mac:</b> フォルダを右クリック →「"フォルダ名"を圧縮」。フォルダの中に <code>index.html</code> がある状態で圧縮してください。</p>
-        </details>
-        <details>
-          <summary>著作権や権利はどうなりますか？</summary>
-          <p>ゲームの著作権は作者のあなたに残ります。GAME WORLD はサイト上での掲載・配信のためにだけ使います。ファイル登録の場合、ゲームのファイルはこのサイトの公開リポジトリに保存されるため、誰でも中身を見られる点にご注意ください。</p>
-        </details>
-        <details>
-          <summary>公開したゲームの反応はどこで見られますか？</summary>
-          <p>「クリエイター」欄で自分の名前を押すと、<b>あなたのページ</b>が開きます。作品ごとのプレイ数、全体での順位、プレイヤーからのリアクション（😂 🔥 👍）を1画面で確認できます。公開完了のコメントにもリンクが載っているので、ブックマークしておくと便利です。</p>
-        </details>
-        <details>
-          <summary>公開後に更新や削除はできますか？</summary>
-          <p><b>削除：</b>サイトのゲーム詳細の下にある「このゲームの削除を依頼」から送信してください。登録したときと同じ GitHub アカウントで送ると、<b>自動ですぐに削除</b>されます。作者以外の方からの依頼（権利侵害の報告など）は、管理者が確認してから対応します。<br><b>更新：</b>いったん削除してから、同じゲームID で登録し直してください。</p>
-        </details>
-      </div>
-
-      <details class="advanced">
-        <summary>上級者向け：Pull Request で直接追加する</summary>
-        <p>リポジトリを Fork し、<code>games/&lt;ゲームID&gt;/</code> にゲームを置いて <code>games.js</code> の <code>GAMES</code> に1件追加し、Pull Request を送ってください。詳しくは README を参照。</p>
-      </details>
-    </div>
-  </section>
+<section class="band" aria-labelledby="wishH"><div class="wrap ask">
+  <div><h2 id="wishH">次に、どんな道具がほしいですか？</h2><p>押すだけで1票。票の多いものから作るのを検討します。</p></div>
+  <div><div class="votes" id="wishes"></div>
+  <form class="want" id="want"><label for="wantIn">ここにないもの</label><div><input id="wantIn" maxlength="60" autocomplete="off"><button class="btn" data-ic="out">GitHub でリクエスト</button></div></form></div>
+</div></section>
 </main>
-
-<footer class="site-footer">
-  <div class="wrap footer-in">
-    <div>
-      <span class="logo-text small">GAME<b>WORLD</b></span>
-      <p>個人開発者のための、ゲーム共有の場。</p>
-    </div>
-    <p class="copy">各ゲームの著作権は各クリエイターに帰属します。</p>
-  </div>
-</footer>
-
-<!-- 詳細モーダル -->
-<dialog class="modal" id="detail" aria-labelledby="dTitle">
-  <div class="modal-body" id="detailBody"></div>
-</dialog>
-
-<!-- クリエイターページ -->
-<dialog class="modal creator-modal" id="creatorDlg" aria-labelledby="cTitle">
-  <div class="modal-body" id="creatorBody"></div>
-</dialog>
-
-<!-- プレイヤー -->
-<div class="player" id="player" hidden>
-  <div class="player-bar">
-    <button class="icon-btn" id="closePlayer" type="button" aria-label="閉じる">✕</button>
-    <strong id="playerTitle"></strong>
-    <div class="player-actions">
-      <button class="icon-btn" id="fsBtn" type="button" aria-label="全画面">⛶</button>
-      <a class="icon-btn" id="newTab" target="_blank" rel="noopener" aria-label="新しいタブで開く">↗</a>
-    </div>
-  </div>
-  <div class="player-hint" id="playerHint" hidden>
-    <span>外部サイトのゲームです。画面が真っ白なままの場合は</span>
-    <a id="hintNewTab" target="_blank" rel="noopener">新しいタブで開く ↗</a>
-  </div>
-  <iframe id="frame" title="ゲーム" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
-</div>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
+<footer class="foot-bar"><div class="wrap">
+  <p><a href="./">ツール</a><a href="games/">ゲーム</a><a href="submit/">作品を登録する</a><a href="https://github.com/cuichunxue/Game_world" target="_blank" rel="noopener">GitHub</a></p>
+  <p>作品の著作権は、それぞれの作者にあります。</p>
+</div></footer>
 <script src="games.js"></script>
 <script src="community.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/tools.js"></script>
 </body>
 </html>
