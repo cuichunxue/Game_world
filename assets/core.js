@@ -1,4 +1,4 @@
-/* TOOL WORLD ／ GAME WORLD 共通：作品データ・検索・集計・感想・詳細・プレイヤー
+/* KNOWLEDGE WORLD ／ GAME WORLD 共通：作品データ・検索・集計・感想・詳細・プレイヤー
  * 各ページは <html data-root> にサイトの一番上までの相対パスを書く */
 window.GW = (() => {
   "use strict";
@@ -16,7 +16,7 @@ window.GW = (() => {
   const href = (u) => (/^[a-z]+:/i.test(u) ? u : ROOT + u);
 
   /* ---------- 作品 ---------- */
-  const kindOf = (g) => ((g.genres || []).length && g.genres.every((k) => GENRES[k]?.kind === "tool") ? "tool" : "game");
+  const kindOf = (g) => ((g.genres || []).length && g.genres.every((k) => GENRES[k]?.kind === "knowledge") ? "knowledge" : "game");
   const ALL = [...(window.GAMES || []), ...(COMMUNITY.games || [])].map((g) => ({ ...g, ...EXTRAS[g.id], kind: kindOf(g) }));
   // 同じ URL の作品が 2 回登録されているときは、一覧には先に登録されたほうだけを出す（リンクからは両方開ける）
   const LIST = ALL.filter((g, i) => ALL.findIndex((x) => x.url === g.url) === i);
@@ -142,10 +142,10 @@ window.GW = (() => {
   })();
 
   /* ---------- 感想 ---------- */
-  const REACT = { game: [["lol", "😂", "笑った"], ["fire", "🔥", "熱い"], ["good", "👍", "よかった"]], tool: [["good", "👍", "役に立った"], ["again", "🔁", "また使う"]] };
+  const REACT = { game: [["lol", "😂", "笑った"], ["fire", "🔥", "熱い"], ["good", "👍", "よかった"]], knowledge: [["good", "👍", "役に立った"], ["again", "🔁", "また読む"]] };
   const TAGS = {
     game: [["hard", "むずかしい"], ["more", "もっと長く遊びたい"], ["how", "操作がわかりにくい"], ["sound", "音がほしい"], ["slow", "重い・動かない"]],
-    tool: [["how", "使い方がわからない"], ["read", "結果の見方がわからない"], ["missing", "ほしい機能がない"], ["mobile", "スマホで使いたい"], ["slow", "重い・動かない"]],
+    knowledge: [["hard", "むずかしい"], ["short", "もっとくわしく"], ["long", "長い"], ["mobile", "スマホで読みにくい"], ["slow", "重い・動かない"]],
   };
   const voteBtn = (kind, id, label, emoji = "") => `<button class="vote" type="button" data-vote="${kind}" data-id="${esc(id)}">${emoji ? `<span class="em" aria-hidden="true">${emoji}</span>` : ""}<span>${esc(label)}</span><b></b></button>`;
   function paintVotes(root = document) {
@@ -160,7 +160,7 @@ window.GW = (() => {
   const issueURL = (title, body) => `https://github.com/${REPO}/issues/new?${new URLSearchParams({ title, body })}`;
   function feedbackHTML(g) {
     return `<section class="fb" aria-label="感想">
-      <h3>${g.kind === "tool" ? "使ってみて、どうでしたか？" : "遊んでみて、どうだった？"}</h3>
+      <h3>${g.kind === "knowledge" ? "読んでみて、どうでしたか？" : "遊んでみて、どうだった？"}</h3>
       <div class="votes big">${REACT[g.kind].map(([k, e, l]) => voteBtn("r-" + k, g.id, l, e)).join("")}</div>
       <p class="fb-sub">気になったところ（いくつでも）</p>
       <div class="votes">${TAGS[g.kind].map(([k, l]) => voteBtn("f-" + k, g.id, l)).join("")}</div>
@@ -179,7 +179,7 @@ window.GW = (() => {
     paintVotes(el);
     new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); Stats.load(list.map(([k]) => ["w", k])); } }, { rootMargin: "200px" }).observe(el);
   }
-  const requestURL = (kind, word) => issueURL(`[リクエスト] ${word || (kind === "tool" ? "ほしいツール" : "遊びたいゲーム")}`, `### ほしいもの\n\n${word || ""}\n\n### どんなときに使いたい？\n\n`);
+  const requestURL = (kind, word) => issueURL(`[リクエスト] ${word || (kind === "knowledge" ? "読みたい資料" : "遊びたいゲーム")}`, `### ほしいもの\n\n${word || ""}\n\n### どんなときに？\n\n`);
 
   /* ---------- 表紙 ---------- */
   function coverHTML(g, { eager = false } = {}) {
@@ -213,7 +213,7 @@ window.GW = (() => {
   }
 
   /* ---------- 共有 ---------- */
-  const pageFor = (kind) => new URL(kind === "tool" ? ROOT || "./" : ROOT + "games/", location.href).href.replace(/index\.html$/, "").split("#")[0];
+  const pageFor = (kind) => new URL(kind === "knowledge" ? ROOT || "./" : ROOT + "games/", location.href).href.replace(/index\.html$/, "").split("#")[0];
   async function shareLink(title, url) {
     try { if (navigator.share && matchMedia("(pointer:coarse)").matches) return await navigator.share({ title, url }); } catch { return; }
     try { await navigator.clipboard.writeText(url); toast("リンクをコピーしました"); } catch { prompt("このリンクをコピーしてください", url); }
@@ -222,10 +222,10 @@ window.GW = (() => {
   /* ---------- 詳細 ---------- */
   const dlg = document.body.appendChild(Object.assign(document.createElement("dialog"), { className: "sheet" }));
   const setHash = (h) => history.replaceState(history.state, "", h || location.pathname + location.search);
-  const specs = (g) => `<ul class="specs"><li>${g.kind === "tool" ? "" : "1回 "}約${g.minutes || "?"}分</li><li>${devices(g)}</li><li>${g.genres.map((k) => esc(GENRES[k]?.label || k)).join("・")}</li></ul>`;
-  const startBtn = (g, label) => (g.kind === "tool" ? `<a class="btn main" href="${esc(href(g.url))}" data-use="${esc(g.id)}">${icon("next")}${label || "使う"}</a>` : `<button class="btn main" type="button" data-play="${esc(g.id)}">${icon("play")}${label || "遊ぶ"}</button>`);
+  const specs = (g) => `<ul class="specs"><li>${g.kind === "knowledge" ? "" : "1回 "}約${g.minutes || "?"}分</li><li>${devices(g)}</li><li>${g.genres.map((k) => esc(GENRES[k]?.label || k)).join("・")}</li></ul>`;
+  const startBtn = (g, label) => (g.kind === "knowledge" ? `<a class="btn main" href="${esc(href(g.url))}" data-use="${esc(g.id)}">${icon("next")}${label || "開く"}</a>` : `<button class="btn main" type="button" data-play="${esc(g.id)}">${icon("play")}${label || "遊ぶ"}</button>`);
   const removeURL = (g) => `https://github.com/${REPO}/issues/new?${new URLSearchParams({ template: "remove-game.yml", title: `[削除依頼] ${g.title}`, game_id: g.id })}`;
-  const mini = (g) => `<a class="mini" href="#${g.kind === "tool" ? "tool" : "game"}=${encodeURIComponent(g.id)}">${coverHTML(g)}<span><b>${esc(g.title)}</b><small>${esc(g.catch)}</small></span></a>`;
+  const mini = (g) => `<a class="mini" href="#${g.kind === "knowledge" ? "knowledge" : "game"}=${encodeURIComponent(g.id)}">${coverHTML(g)}<span><b>${esc(g.title)}</b><small>${esc(g.catch)}</small></span></a>`;
   function show(html, label, hash) {
     dlg.innerHTML = `<div class="sheet-in"><button class="icon-btn x" type="button" data-close aria-label="閉じる">${icon("close")}</button>${html}</div>`;
     dlg.setAttribute("aria-label", label);
@@ -252,8 +252,8 @@ window.GW = (() => {
         <p class="desc">${esc(g.desc)}</p>
         ${(g.updates || []).length ? `<section class="ups"><h3>最近よくなったところ</h3><ul>${g.updates.map((u) => `<li><time datetime="${esc(u.date)}">${fmtDate(u.date)}</time>${esc(u.text)}</li>`).join("")}</ul></section>` : ""}
         ${feedbackHTML(g)}
-        ${nx ? `<section class="nextup"><h3>${g.kind === "tool" ? "ほかの道具" : "こちらもどうぞ"}</h3>${mini(nx)}</section>` : ""}
-        <p class="small foot"><a href="${ROOT}games/#creator=${encodeURIComponent(g.author)}">${esc(c.name)}</a> 作・${fmtDate(g.added)}公開${plays ? `・${fmtNum(plays)}回${g.kind === "tool" ? "使われました" : "遊ばれました"}` : ""}${REPO ? `・<a href="${esc(removeURL(g))}" target="_blank" rel="noopener">削除を依頼（作者・権利者の方）</a>` : ""}</p>`,
+        ${nx ? `<section class="nextup"><h3>${g.kind === "knowledge" ? "ほかの資料" : "こちらもどうぞ"}</h3>${mini(nx)}</section>` : ""}
+        <p class="small foot"><a href="${ROOT}games/#creator=${encodeURIComponent(g.author)}">${esc(c.name)}</a> 作・${fmtDate(g.added)}公開${plays ? `・${fmtNum(plays)}回${g.kind === "knowledge" ? "読まれました" : "遊ばれました"}` : ""}${REPO ? `・<a href="${esc(removeURL(g))}" target="_blank" rel="noopener">削除を依頼（作者・権利者の方）</a>` : ""}</p>`,
     g.title, `#${g.kind}=${encodeURIComponent(id)}`);
     clip($(".cover", dlg), true);
     loadVotes(g);
@@ -279,7 +279,7 @@ window.GW = (() => {
     Promise.all([History.load(), Stats.load(works.flatMap((g) => [["g", g.id], ...REACT[g.kind].map(([k]) => ["r-" + k, g.id]), ...TAGS[g.kind].map(([k]) => ["f-" + k, g.id])]))])
       .then(() => { if (dlg.open && location.hash === hash) { const y = dlg.scrollTop, f = dlg.contains(document.activeElement); show(draw(), c.name, hash); dlg.scrollTop = y; if (f) $("[data-close]", dlg).focus(); } });
   }
-  dlg.addEventListener("close", () => { dlg.querySelectorAll("video").forEach((v) => v.pause()); if (/^#(game|tool|creator)=/.test(location.hash)) setHash(""); });
+  dlg.addEventListener("close", () => { dlg.querySelectorAll("video").forEach((v) => v.pause()); if (/^#(game|knowledge|creator)=/.test(location.hash)) setHash(""); });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
 
   /* ---------- プレイヤー ---------- */
@@ -355,13 +355,13 @@ window.GW = (() => {
 
   /* ---------- リンクで開く。種類が違うページのリンクは、正しいページへ送る ---------- */
   function route() {
-    const m = location.hash.match(/^#(game|tool|play|creator)=(.+)$/), here = document.documentElement.dataset.hub;
+    const m = location.hash.match(/^#(game|knowledge|tool|play|creator)=(.+)$/), here = document.documentElement.dataset.hub;
     if (!m) return dlg.open && dlg.close();
     let id; try { id = decodeURIComponent(m[2]); } catch { return; }
-    if (m[1] === "creator") return here === "tool" ? location.replace(`${ROOT}games/${location.hash}`) : openCreator(id);
+    if (m[1] === "creator") return here === "knowledge" ? location.replace(`${ROOT}games/${location.hash}`) : openCreator(id);
     const g = byId(id);
     if (!g) { setHash(""); return toast("この作品は見つかりませんでした。公開が終わったのかもしれません。"); }
-    if (g.kind !== here) return location.replace(`${ROOT}${g.kind === "tool" ? "" : "games/"}#${g.kind}=${encodeURIComponent(id)}`);
+    if (g.kind !== here) return location.replace(`${ROOT}${g.kind === "knowledge" ? "" : "games/"}#${g.kind}=${encodeURIComponent(id)}`);
     openDetail(id);
   }
   window.addEventListener("popstate", () => { if (player) quit(); else route(); });

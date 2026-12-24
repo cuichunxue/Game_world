@@ -1,20 +1,20 @@
-# TOOL WORLD ／ GAME WORLD
+# KNOWLEDGE WORLD ／ GAME WORLD
 
-ブラウザだけで使えるツールとミニゲームを集めて、共有するためのサイトです。
+勉強会の資料と、ブラウザで遊べるミニゲームを集めて、共有するためのサイトです。
 ビルド不要の静的サイトなので、GitHub Pages にそのまま置けば動きます。
 
 | ページ | 内容 |
 |---|---|
-| `/` | **TOOL WORLD**：やりたいことを選ぶ → 結果の見本を見る → Excel の表を貼って始める |
+| `/` | **KNOWLEDGE WORLD**：資料を選ぶ → 画面と説明を見る → 開く |
 | `/games/` | **GAME WORLD**：気分を選ぶと遊ぶ1本が決まる。下に全作品・検索・しぼりこみ |
-| `/submit/` | ツール・ゲームの登録フォーム |
+| `/submit/` | ゲームの登録フォーム |
 
 以前の共有リンク（`/#game=<id>`、`/#creator=<id>`、`/#submit` など）は、新しい場所へ自動で移動します。
 
 ## 機能
 
 - **探す**：ひらがな・カタカナ・全角の違いを気にせず検索。ぴったりのものがなければ近いものを出す。検索としぼりこみは URL に残る。`/` キーで検索欄へ
-- **ツール**：「やりたいこと」から選ぶ。一覧ページに貼った表は、そのままツールに渡って結果まで開く（ブラウザの外には送らない）
+- **ナレッジ**：[Knowledge_site](https://github.com/cuichunxue/Knowledge_site) の資料を紹介し、「開く」でそのサイトの資料を開く
 - **ゲーム**：気分で1本を選ぶ、実際の画面が動く表紙、遊び方、サイト内で遊ぶ（ブラウザの「戻る」でも終われる）、遊んだあとに「つぎは、これ」
 - **感想**：ワンタップの感想と「気になったところ」、「次にほしいもの」への投票（どれもログイン不要・1端末1回）。文章で伝えるときは GitHub の Issue
 - お気に入り・最近遊んだもの・明るさの切り替え・動きの停止（すべてブラウザに保存）
@@ -26,29 +26,27 @@
 ## ファイル構成
 
 ```
-index.html            TOOL WORLD（ツール）
+index.html            KNOWLEDGE WORLD（ナレッジ）
 games/index.html      GAME WORLD（ゲーム）
 submit/index.html     登録フォーム
 games.js              運営が手で管理する作品・作者・ジャンル・サイト設定
 community.js          サイトから登録・承認された作品（GitHub Actions が自動更新）
 assets/core.js        共通：作品データ・検索・集計・感想・詳細・プレイヤー
-assets/tools.js       ツールのページ
+assets/knowledge.js   ナレッジのページ
 assets/play.js        ゲームのページ
 assets/submit.js      登録フォーム
 assets/style.css      共通デザイン（submit.css は登録フォーム用）
-assets/shots/         表紙の画像と短い動画、ツールの結果の画面
+assets/shots/         表紙の画像と短い動画、資料の画面
 assets/vendor/        JSZip（ブラウザで HTML を zip にする）
 scripts/ .github/     登録・削除・毎日の記録の自動処理
-games/<id>/           各作品（ツールもここに置く）
+games/<id>/           このリポジトリに置くゲーム
 ```
 
-## ツールとゲームの分け方
+## ナレッジを追加する
 
-`games.js` の `GENRES` で `kind: "tool"` が付いたジャンルだけの作品はツール、それ以外はゲームとして並びます。
-ジャンルを増やすときは `scripts/game_submission.py` の `GENRES` / `TOOL_GENRES` も合わせてください。
-
-ツールに `tasks` を書くと「やりたいこと」の一覧に並びます。`start` は開くときに `#start=<値>` としてツールに渡されます。
-`paste: true` のツールには、一覧で貼り付けた表が `sessionStorage` の `gw:handoff` で渡ります（受け取ったら消してください）。
+Knowledge_site に資料を足しても、自動では載りません。`games.js` の `GAMES` に1件足し、画面の画像（1000×624 の webp）を `assets/shots/` に置いて `shot` に書きます。
+`GENRES` で `kind: "knowledge"` が付いたジャンルだけの作品がナレッジ、それ以外はゲームとして並びます。
+ゲームのジャンルを増やすときは `scripts/game_submission.py` の `GENRES` も合わせてください。
 
 「次にほしいもの」の選択肢は `SITE.wishes`、サイトから登録された作品に表紙や検索の言葉を足すときは `EXTRAS` に書きます。
 
@@ -149,7 +147,9 @@ games/<id>/           各作品（ツールもここに置く）
 - 外部への不正な通信・個人情報の収集をしないこと
 - 自分が権利を持つ素材だけを使うこと
 
-## 収録ツール：データ発見ラボ（games/data-mining-lab）
+## データ発見ラボ（games/data-mining-lab）
+
+一覧には載せていません。ファイルは残してあり、`/games/data-mining-lab/` を直接開くと使えます。
 
 ブロックを線でつないでデータ分析する、Orange 風のビジュアルプログラミング型データマイニングツール。フレームワーク・外部ライブラリなしの素の HTML/CSS/JS（ES Modules）で、CSV 解析・集計・グラフ・機械学習をすべて自前実装しています。
 

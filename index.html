@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="ja" data-root="" data-hub="tool">
+<html lang="ja" data-root="" data-hub="knowledge">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TOOL WORLD｜やりたいことから選べる、ブラウザの道具箱</title>
-<meta name="description" content="登録もインストールもいらない、ブラウザだけで使えるツール集。やりたいことを選んで、Excel の表を貼るだけで始められます。">
-<meta property="og:title" content="TOOL WORLD｜やりたいことから選べる、ブラウザの道具箱">
-<meta property="og:description" content="登録もインストールもいらない、ブラウザだけで使えるツール集。やりたいことを選んで、Excel の表を貼るだけで始められます。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23167a5b'/><path d='M8 9h16v5h-5v10h-6V14H8z' fill='white'/></svg>">
+<title>KNOWLEDGE WORLD｜勉強会の資料と、さわれる3D教材</title>
+<meta name="description" content="登録なしですぐ読める、勉強会の資料と3D教材。AIで3Dモデルを作る手順や、さわって中身を見られるロボット・バイクのモデルがあります。">
+<meta property="og:title" content="KNOWLEDGE WORLD｜勉強会の資料と、さわれる3D教材">
+<meta property="og:description" content="登録なしですぐ読める、勉強会の資料と3D教材。AIで3Dモデルを作る手順や、さわって中身を見られるロボット・バイクのモデルがあります。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23167a5b'/><path d='M7 9h8v15H7zM17 9h8v15h-8z' fill='white'/></svg>">
 <script>try{const t=JSON.parse(localStorage.getItem("gw:theme"));if(t)document.documentElement.dataset.theme=t}catch{}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,43 +17,41 @@
 <body>
 <a class="skip" href="#main">本文へ</a>
 <header class="top"><div class="wrap">
-  <a class="brand" href="./">TOOL WORLD</a>
+  <a class="brand" href="./">KNOWLEDGE WORLD</a>
   <nav class="hubs" aria-label="サイトの切り替え">
-    <a href="./" aria-current="page">ツール</a>
+    <a href="./" aria-current="page">ナレッジ</a>
     <a href="games/">ゲーム</a>
   </nav>
-  <a class="btn add" href="submit/?kind=tool" data-ic="plus" aria-label="作品を登録する"><span>登録する</span></a>
   <button class="icon-btn" type="button" data-theme-btn aria-label="明るさを切り替える" data-ic="theme"></button>
 </div></header>
 <main id="main" tabindex="-1">
 <section class="wrap desk">
   <div class="desk-head">
-    <h1>何を片づけますか？</h1>
-    <div class="find"><label class="sr" for="q">やりたいことで探す</label><span data-ic="search"></span><input id="q" type="search" data-search autocomplete="off" placeholder="例：不良の原因、集計、報告書"><kbd aria-hidden="true">/</kbd></div>
+    <h1>何を学びますか？</h1>
+    <div class="find"><label class="sr" for="q">資料を探す</label><span data-ic="search"></span><input id="q" type="search" data-search autocomplete="off" placeholder="例：3D、ロボット、AI"><kbd aria-hidden="true">/</kbd></div>
   </div>
   <p class="sr" id="found" role="status"></p>
   <div id="back" class="again" hidden></div>
   <div class="bench">
-    <ul class="tasks" id="tasks" aria-label="やりたいこと"></ul>
-    <section class="stage" id="stage" aria-live="polite" aria-label="選んだことの内容"></section>
+    <ul class="tasks" id="tasks" aria-label="資料"></ul>
+    <section class="stage" id="stage" aria-live="polite" aria-label="選んだ資料の内容"></section>
   </div>
   <div id="none" class="none" hidden></div>
 </section>
-<section class="wrap box" aria-labelledby="boxH"><h2 id="boxH">道具の一覧</h2><div class="tools" id="tools"></div></section>
 
 <section class="band" aria-labelledby="wishH"><div class="wrap ask">
-  <div><h2 id="wishH">次に、どんな道具がほしいですか？</h2><p>押すだけで1票。票の多いものから作るのを検討します。</p></div>
+  <div><h2 id="wishH">次に、どんな資料が読みたいですか？</h2><p>押すだけで1票。票の多いものから作るのを検討します。</p></div>
   <div><div class="votes" id="wishes"></div>
   <form class="want" id="want"><label for="wantIn">ここにないもの</label><div><input id="wantIn" maxlength="60" autocomplete="off"><button class="btn" data-ic="out">GitHub でリクエスト</button></div></form></div>
 </div></section>
 </main>
 <footer class="foot-bar"><div class="wrap">
-  <p><a href="./">ツール</a><a href="games/">ゲーム</a><a href="submit/">作品を登録する</a><a href="https://github.com/cuichunxue/Game_world" target="_blank" rel="noopener">GitHub</a></p>
-  <p>作品の著作権は、それぞれの作者にあります。</p>
+  <p><a href="./">ナレッジ</a><a href="games/">ゲーム</a><a href="submit/">ゲームを登録する</a><a href="https://github.com/cuichunxue/Game_world" target="_blank" rel="noopener">GitHub</a></p>
+  <p>資料とゲームの著作権は、それぞれの作者にあります。</p>
 </div></footer>
 <script src="games.js"></script>
 <script src="community.js"></script>
 <script src="assets/core.js"></script>
-<script src="assets/tools.js"></script>
+<script src="assets/knowledge.js"></script>
 </body>
 </html>

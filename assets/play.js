@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const { $, esc, icon, GENRES, Stats, motion } = GW;
-  const GAMES = GW.of("game"), TOOLS = GW.of("tool");
+  const GAMES = GW.of("game"), DOCS = GW.of("knowledge");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
   /* ---------- 気分で決める ---------- */
@@ -39,7 +39,7 @@
   const P = new URLSearchParams(location.search), state = { q: P.get("q") || "", f: P.get("f") || "all", sort: P.get("sort") || "new" };
   const FILTERS = () => [["all", "すべて", GAMES], ["fav", "お気に入り", GAMES.filter((g) => GW.favs.has(g.id))], ["recent", "最近遊んだ", GAMES.filter((g) => GW.recent.list().some((r) => r.id === g.id))],
     ["phone", "スマホで遊べる", GAMES.filter((g) => (g.devices || []).includes("mobile"))], ["quick", "1分で終わる", GAMES.filter((g) => g.minutes <= 1)],
-    ...Object.entries(GENRES).filter(([, v]) => v.kind !== "tool").map(([k, v]) => [k, v.label, GAMES.filter((g) => g.genres.includes(k))])].filter(([k, , l]) => k === "all" || k === state.f || (l.length && (["fav", "recent"].includes(k) || l.length < GAMES.length)));
+    ...Object.entries(GENRES).filter(([, v]) => !v.kind).map(([k, v]) => [k, v.label, GAMES.filter((g) => g.genres.includes(k))])].filter(([k, , l]) => k === "all" || k === state.f || (l.length && (["fav", "recent"].includes(k) || l.length < GAMES.length)));
   const SORT = { new: (a, b) => b.added.localeCompare(a.added), hot: (a, b) => (Stats.plays(b.id) || 0) - (Stats.plays(a.id) || 0), short: (a, b) => a.minutes - b.minutes, name: (a, b) => a.title.localeCompare(b.title, "ja") };
   const card = (g) => `<article class="poster"><a class="p-link" href="#game=${encodeURIComponent(g.id)}">${GW.coverHTML(g)}${GW.isNew(g) ? `<span class="new">新着</span>` : ""}<h3>${esc(g.title)}</h3><p>${esc(g.catch)}</p></a>
     <div class="row"><button class="btn main" type="button" data-play="${esc(g.id)}" aria-label="${esc(g.title)} を遊ぶ">${icon("play")}遊ぶ</button>${GW.favBtn(g, "icon-btn")}<span class="small">約${g.minutes || "?"}分</span></div></article>`;
@@ -48,14 +48,14 @@
     const fs = FILTERS(), pool = (fs.find(([k]) => k === state.f) || fs[0])[2];
     let { list, fuzzy } = GW.search(pool, state.q);
     if (!state.q.trim()) list = state.f === "recent" ? GW.recent.list().map((r) => pool.find((g) => g.id === r.id)).filter(Boolean) : [...list].sort(SORT[state.sort] || SORT.new);
-    const plain = !state.q.trim() && state.f === "all", tools = state.q.trim() ? GW.search(TOOLS, state.q) : { list: [], fuzzy: true };
+    const plain = !state.q.trim() && state.f === "all", docs = state.q.trim() ? GW.search(DOCS, state.q) : { list: [], fuzzy: true };
     $("#chips").innerHTML = fs.map(([k, l, x]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${k === state.f}">${esc(l)}<b>${x.length}</b></button>`).join("");
     $("#found").textContent = plain ? "" : list.length ? `${list.length}件${fuzzy && state.q.trim() ? "（ぴったりのものがないので、近いもの）" : ""}` : "";
     $("#grid").innerHTML = list.map(card).join("") + (plain ? `<a class="poster new-one" href="../submit/">${icon("plus")}<h3>つぎは、あなたのゲーム</h3><p>作ったものを無料で並べられます</p></a>` : "");
-    const none = !list.length, cross = !tools.fuzzy && tools.list.length;
+    const none = !list.length, cross = !docs.fuzzy && docs.list.length;
     $("#none").hidden = !(none || cross);
     $("#none").innerHTML = (none ? (state.f === "fav" && !state.q ? "<p><b>お気に入りは、まだありません。</b>ハートを押すと、ここに集まります。</p>" : `<p><b>${state.q ? `「${esc(state.q)}」のゲームは、まだありません。` : "あてはまるゲームは、まだありません。"}</b></p>`) + `<div class="row">${state.q ? `<a class="btn main" href="${esc(GW.requestURL("game", state.q))}" target="_blank" rel="noopener">${icon("out")}「${esc(state.q)}」をリクエスト</a>` : ""}<button class="btn" type="button" data-clear>ぜんぶ見る</button></div>` : "")
-      + (cross ? `<p>ツールのほうに <a href="../?q=${encodeURIComponent(state.q)}">${tools.list.length}件</a> あります。</p>` : "");
+      + (cross ? `<p>ナレッジのほうに <a href="../?q=${encodeURIComponent(state.q)}">${docs.list.length}件</a> あります。</p>` : "");
     const u = new URLSearchParams(Object.entries({ q: state.q.trim(), f: state.f === "all" ? "" : state.f, sort: state.sort === "new" ? "" : state.sort }).filter(([, v]) => v));
     history.replaceState(history.state, "", (String(u) ? "?" + u : location.pathname) + location.hash);
     watch();

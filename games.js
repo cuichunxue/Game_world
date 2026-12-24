@@ -1,7 +1,7 @@
 /*
- * TOOL WORLD ／ GAME WORLD — 作品カタログ（ツールとゲーム共通）
+ * KNOWLEDGE WORLD ／ GAME WORLD — カタログ（ナレッジとゲーム共通）
  * ---------------------------------------------
- * 新しいツール・ゲームを追加するときは、下の GAMES に 1 件追加してください。
+ * 新しい資料・ゲームを追加するときは、下の GAMES に 1 件追加してください。
  * 詳しくは README.md の「ゲームを投稿する」を参照。
  *
  * id        : 半角英数字とハイフン（URL に使われます）
@@ -20,11 +20,10 @@
  * tags      : （任意）検索で見つけてもらうための言葉（読み・言い換え・悩み）
  * how       : （任意）操作のしかた。遊ぶ前に表示する
  * still/clip: （任意）3:4 の画像と、音なしの短い動画（assets/shots/）。なければ絵文字と色で表紙を作る
- * tasks     : （ツールのみ・任意）できること。start は開き方（ツール側の #start= に渡す）、open は開いたあとに選ぶもの、
- *             last: true は一覧の最後に置く。page: true は資料のページ（画像の説明が「ページの一部」になる）
+ * shot      : （ナレッジのみ）資料の画面（1000×624 の webp、assets/shots/）
  * updates   : （任意）最近よくなったところ
  *
- * ジャンル（genres）がすべて kind:"tool" ならツール（トップページ）、それ以外はゲーム（games/）に並びます。
+ * ジャンル（genres）がすべて kind:"knowledge" ならナレッジ（トップページ）、それ以外はゲーム（games/）に並びます。
  */
 
 // サイト設定：登録フォームの送信先リポジトリ（owner/repo）
@@ -35,7 +34,7 @@ window.SITE = {
   stats: { provider: "abacus", namespace: "cuichunxue-game-world" },
   // 「次にほしいもの」の投票。左がカウンターのキー（公開後は変えない）、右が表示名
   wishes: {
-    tool: [["t-pdf", "PDFをまとめる・分ける"], ["t-image", "画像をまとめて小さくする"], ["t-proof", "文章の表記ゆれを直す"], ["t-schedule", "みんなの予定を合わせる"], ["t-minutes", "会議のメモを整える"], ["t-quote", "見積もりを計算する"]],
+    knowledge: [["k-aiapp", "AIでアプリを作る"], ["k-aivideo", "AIで画像・動画を作る"], ["k-3d", "3Dモデルの作り方"], ["k-excel", "Excelの使い方"], ["k-qc", "品質管理の基本"], ["k-stat", "統計の入門"]],
     game: [["g-versus", "2人で対戦"], ["g-puzzle", "じっくりパズル"], ["g-race", "レース"], ["g-quiz", "クイズ"], ["g-rhythm", "リズム"], ["g-relax", "のんびり育てる"]],
   },
 };
@@ -47,13 +46,8 @@ window.GENRES = {
   party:   { label: "パーティー", emoji: "🎉" },
   puzzle:  { label: "パズル",     emoji: "🧩" },
   comedy:  { label: "おバカ",     emoji: "🤪" },
-  data:    { label: "データ・表計算", emoji: "📊", kind: "tool" },
-  text:    { label: "文章・変換",     emoji: "📝", kind: "tool" },
-  image:   { label: "画像・デザイン", emoji: "🖼️", kind: "tool" },
-  calc:    { label: "計算",           emoji: "🧮", kind: "tool" },
-  time:    { label: "時間・予定",     emoji: "🗓️", kind: "tool" },
-  dev:     { label: "開発",           emoji: "🛠️", kind: "tool" },
-  learn:   { label: "学習",           emoji: "🎓", kind: "tool" },
+  ai:      { label: "AI活用",     emoji: "🧠", kind: "knowledge" },
+  model:   { label: "3Dモデル",   emoji: "🧊", kind: "knowledge" },
 };
 
 window.CREATORS = {
@@ -68,131 +62,89 @@ window.CREATORS = {
 
 window.GAMES = [
   {
-    id: "data-mining-lab",
-    title: "データ発見ラボ",
-    catch: "Excel の表を貼るだけで、原因と変化を文章で教えてくれる。",
-    desc: "ブロックを線でつなぐだけでデータ分析ができる、ビジュアルプログラミング型のデータマイニングツール。集計・ピボット・列の計算、棒/折れ線グラフ、ランダムフォレストなどの機械学習とROC・重要度、MT法による異常検知まで、Excel からコピーした表の貼り付けや手元のCSV（Shift_JIS可）でそのまま使える。結果はCSV/PNGで書き出し可能。表・グラフ・機械学習モデルが選択に連動して光り、スライダーを動かすと結果が即座に変わる。ガイドツアーと用語解説付きで、分析が本業でない人でも迷わず使える。データはブラウザの外に送信されない。",
+    id: "cutaway-3d",
+    title: "AIで「分解できる3D機械生物」を作る",
+    catch: "参考画像1枚から3Dモデルと動画を作る、はじめての手順。",
+    desc: "ChatGPTの参考画像1枚から、Claude Code と Three.js で部品ごとに分解できる3Dモデルと動画を作る。ジョブディスクリプション方式の全手順。初級。",
     author: "cuichunxue",
-    url: "games/data-mining-lab/index.html",
-    genres: ["data", "learn"],
-    devices: ["pc"],
+    url: "https://cuichunxue.github.io/Knowledge_site/#/view/cutaway-3d",
+    genres: ["ai"],
+    devices: ["pc", "mobile"],
+    minutes: 60,
+    langs: ["日本語"],
+    added: "2026-11-07",
+    emoji: "🦈",
+    colors: ["#7cf0b6", "#14744a"],
+    tags: ["Claude Code", "クロード", "ChatGPT", "Three.js", "プロンプト", "初級", "入門", "手順", "勉強会"],
+    shot: "assets/shots/know-cutaway.webp",
+  },
+  {
+    id: "octopus-guidebook",
+    title: "再現ガイドブック：参考画像1枚から分解できる3Dロボットを作る",
+    catch: "別の題材でも同じように作れる、作業順の手引き。",
+    desc: "Glass-Dome Octopus の制作（STEP 1〜4）を別の題材でも再現できるようにまとめた手引き。プロンプトの要点、計測と採点、分解の設計の型、テストの落とし穴と対策。中級。",
+    author: "cuichunxue",
+    url: "https://cuichunxue.github.io/Knowledge_site/#/view/octopus-guidebook",
+    genres: ["ai"],
+    devices: ["pc", "mobile"],
+    minutes: 45,
+    langs: ["日本語"],
+    added: "2026-11-08",
+    emoji: "📗",
+    colors: ["#9ff5c9", "#0d3a27"],
+    tags: ["Claude Code", "クロード", "Three.js", "プロンプト", "手順書", "マニュアル", "テスト", "中級", "勉強会"],
+    shot: "assets/shots/know-guidebook.webp",
+  },
+  {
+    id: "glass-dome-octopus",
+    title: "Glass-Dome Octopus — 分解できる3Dロボットタコ",
+    catch: "部品をタップして、ロボットタコの中身を見る。",
+    desc: "参考画像1枚から Three.js のコードだけで組み立てたロボットタコ。部品をタップして分解、全体分解・再組み立て・スライダーで内部を観察できます（STEP 2〜4 の実践例）。",
+    author: "cuichunxue",
+    url: "https://cuichunxue.github.io/Knowledge_site/#/view/glass-dome-octopus",
+    genres: ["ai"],
+    devices: ["pc", "mobile"],
     minutes: 15,
     langs: ["日本語"],
-    added: "2026-12-11",
-    emoji: "🧪",
-    colors: ["#2bb3a3", "#3a3f8f"],
-    tags: ["エクセル", "Excel", "CSV", "表", "集計", "ピボット", "グラフ", "不良", "品質管理", "原因", "要因分析", "分析", "売上", "日報", "統計", "機械学習", "予測", "異常検知", "MT法", "レポート", "報告書", "データマイニング"],
-    paste: true, // 一覧ページの貼り付け欄から表を受け取れる（sessionStorage の gw:handoff）
-    tasks: [
-      { start: "causes", shot: "assets/shots/lab-causes.webp", title: "不良やミスの原因をさがす", out: "「どのラインが、何と関係して悪いか」を文章で", tags: ["ふりょう", "げんいん", "不良率", "NG", "要因", "品質"] },
-      { start: "trend", shot: "assets/shots/lab-trend.webp", title: "いつから変わったかを知る", out: "売上や不良の推移グラフと、変わった時期", tags: ["すいい", "へんか", "推移", "時系列", "月別", "いつから", "下がった"] },
-      { start: "group", shot: "assets/shots/lab-group.webp", title: "グループごとに集計する", out: "部門別・商品別などの集計表", tags: ["しゅうけい", "ピボット", "合計", "平均", "集計表"] },
-      { start: "outlier", shot: "assets/shots/lab-outlier.webp", title: "いつもと違うデータを見つける", out: "異常な行と、その理由（MT法）", tags: ["いじょう", "異常", "外れ値", "検査", "設備"] },
-      { start: "report", shot: "assets/shots/lab-report.webp", title: "報告書を1枚にまとめる", out: "結論と根拠のグラフが入った、印刷できる1枚", tags: ["ほうこくしょ", "レポート", "PDF", "印刷", "上司"] },
-      { start: "tour", last: true, title: "データ発見ラボの使い方を覚える", out: "画面の案内にそって、さわりながら3分", tags: ["ガイド", "はじめて", "使い方", "入門"] },
-    ],
-    updates: [
-      { date: "2026-12-22", text: "不良数と生産数があれば、不良率で比べるようになりました" },
-      { date: "2026-12-22", text: "「いつから変わったか」を文章で出すようになりました" },
-      { date: "2026-12-22", text: "結合セルや小計のある Excel の表も、そのまま貼れるようになりました" },
-    ],
+    added: "2026-11-07",
+    emoji: "🐙",
+    colors: ["#2bff9c", "#0f5c3c"],
+    tags: ["たこ", "タコ", "オクトパス", "ロボット", "Three.js", "WebGL", "分解", "アニメーション", "実践例"],
+    shot: "assets/shots/know-octopus.webp",
   },
   {
-    id: "graph",
-    title: "Graph",
-    catch: "パレート図・ヒストグラムなど、よく使うグラフをすぐに。",
-    desc: "棒・折れ線・円・箱ひげ・レーダー、パレート図、ヒストグラム、散布図と回帰を、画面上のタブで切り替えて使えるグラフツール。Excel からの貼り付けと CSV に対応し、できたグラフは画像で保存できます。見本のデータ付き。",
+    id: "raijin-x1",
+    title: "RAIJIN X1 — ヒューマノイドロボットの3D設計モデル",
+    catch: "歩く・走る・踊るロボットを、外からも中からも。",
+    desc: "架空の汎用ヒューマノイド。外装・透視・内部の表示切替、待機・歩行・走行・ダンスのモーション、部品・三層の頭脳（知能）・仕様の解説つき。",
     author: "cuichunxue",
-    url: "https://cuichunxue.github.io/graph_provis/",
-    genres: ["data"],
-    devices: ["pc"],
-    minutes: 3,
-    langs: ["日本語"],
-    added: "2026-12-23",
-    emoji: "📊",
-    colors: ["#5b8def", "#1a1d27"],
-    tags: ["グラフ", "ぐらふ", "Pro-Vis", "プロビス", "棒グラフ", "折れ線", "円グラフ", "箱ひげ図", "レーダー", "散布図", "回帰", "QC七つ道具", "品質管理"],
-    tasks: [
-      { shot: "assets/shots/tool-pareto.webp", title: "パレート図をつくる", out: "多い順の棒と累積の線、80%ライン", open: "開いたら「パレート図」を選びます。", tags: ["ぱれーとず", "重点", "不良項目", "クレーム", "ABC分析"] },
-      { shot: "assets/shots/tool-hist.webp", title: "ばらつきと規格の余裕を見る", out: "ヒストグラムと規格線、工程能力（Cp）", open: "開いたら「ヒストグラム」を選びます。", tags: ["ヒストグラム", "分布", "工程能力", "Cp", "Cpk", "正規分布", "寸法"] },
-    ],
-  },
-  {
-    id: "orbit-scatter",
-    title: "Orbit_Scatter",
-    catch: "散布図とバブルチャートで、数字どうしの関係が見える。",
-    desc: "散布図・バブルチャートを中心に、棒グラフ、円グラフ、箱ひげ図、ツリーマップ、ヒストグラム、パレート図も描けるツール。表を貼り付けて「解析を実行」を押すだけ。画像（PNG・SVG）と CSV で保存できます。",
-    author: "cuichunxue",
-    url: "https://cuichunxue.github.io/Orbit_sactter/",
-    genres: ["data"],
+    url: "https://cuichunxue.github.io/Knowledge_site/#/view/raijin-x1",
+    genres: ["model"],
     devices: ["pc", "mobile"],
-    minutes: 3,
+    minutes: 10,
     langs: ["日本語"],
-    added: "2026-12-23",
-    emoji: "🫧",
-    colors: ["#ffb347", "#141824"],
-    tags: ["Orbit", "オービット", "散布図", "さんぷず", "バブルチャート", "ツリーマップ", "箱ひげ図", "円グラフ", "棒グラフ"],
-    tasks: [
-      { shot: "assets/shots/tool-bubble.webp", title: "数字どうしの関係を図で見る", out: "散布図・バブルチャート（円の大きさで3つ目の数字）", open: "表を読み込んだら「散布図」を選びます。", tags: ["散布図", "バブルチャート", "相関", "関係", "比較", "かんけい"] },
-    ],
+    added: "2026-11-13",
+    emoji: "🤖",
+    colors: ["#ff6a1a", "#2a1a10"],
+    tags: ["ライジン", "雷神", "ロボット", "ヒューマノイド", "人型", "WebGL", "メカ設計"],
+    shot: "assets/shots/know-x1.webp",
   },
   {
-    id: "orbit-dn7",
-    title: "Orbit_DN7",
-    catch: "たくさんの項目を、1枚の図でまとめて見比べる。",
-    desc: "項目の多い表を1枚で見渡すためのツール。平行座標、サンキー図、リッジライン、カレンダーヒートマップ、共起グラフ、散布図行列に対応。工程データなどの見本付きで、画像（PNG・SVG）と CSV で保存できます。",
+    id: "raijin-gpr-v4",
+    title: "RAIJIN GPR-V4 — V4レーシングバイクの3D設計モデル",
+    catch: "エンジンの中まで動く、レーシングバイク。",
+    desc: "架空のV4レーシングプロトタイプ。外装・透視・内部の表示切替、走行・コーナリング・ウィリーなどのモーションで、サスペンション・操舵・チェーン・エンジン内部が連動。部品と仕様の解説つき。",
     author: "cuichunxue",
-    url: "https://cuichunxue.github.io/Orbit_N6/",
-    genres: ["data"],
+    url: "https://cuichunxue.github.io/Knowledge_site/#/view/raijin-gpr-v4",
+    genres: ["model"],
     devices: ["pc", "mobile"],
-    minutes: 5,
+    minutes: 10,
     langs: ["日本語"],
-    added: "2026-12-23",
-    emoji: "🪐",
-    colors: ["#5ce0d8", "#141824"],
-    tags: ["Orbit", "オービット", "DN7", "平行座標", "サンキー", "リッジライン", "カレンダーヒートマップ", "共起", "散布図行列", "多変量"],
-    tasks: [
-      { shot: "assets/shots/tool-pcp.webp", title: "良品と不良品の条件を見比べる", out: "温度や圧力などを1本の線でつなぐ図（平行座標）", open: "表を読み込むと「平行座標」で表示されます。", tags: ["平行座標", "工程", "条件", "OK", "NG", "多変量"] },
-      { shot: "assets/shots/tool-sankey.webp", title: "ものや人の流れを図にする", out: "太さで量がわかる流れの図（サンキー）", open: "表を読み込んだら「サンキー」を選びます。", tags: ["サンキー", "流れ", "ながれ", "経路", "内訳"] },
-    ],
-  },
-  {
-    id: "excel-functions",
-    title: "エクセル関数",
-    catch: "よく使う Excel 関数の書き方と使用例を、1ページで。",
-    desc: "SUM や IF の基本から、VLOOKUP・XLOOKUP、条件付きの集計、文字列、日付、エラー処理まで、よく使う関数の書き方と使用例をまとめた早見資料。検索関数の比較表と、定番の組み合わせ例もあります。",
-    author: "cuichunxue",
-    url: "https://cuichunxue.github.io/Excel-/",
-    genres: ["learn"],
-    devices: ["pc", "mobile"],
-    minutes: 5,
-    langs: ["日本語"],
-    added: "2026-12-23",
-    emoji: "📗",
-    colors: ["#667eea", "#2d3748"],
-    tags: ["Excel", "エクセル", "えくせる", "関数", "かんすう", "数式"],
-    tasks: [
-      { shot: "assets/shots/tool-excel-fn.webp", page: true, title: "Excel 関数の書き方を調べる", out: "よく使う関数の書き方と使用例", tags: ["VLOOKUP", "XLOOKUP", "INDEX", "MATCH", "SUMIF", "COUNTIF", "IFERROR", "TEXTJOIN", "SUBSTITUTE", "EOMONTH", "ブイルックアップ"] },
-    ],
-  },
-  {
-    id: "excel-shortcuts",
-    title: "エクセルショットキー",
-    catch: "Excel のショートカットキーを、場面ごとに一覧で。",
-    desc: "毎日使うもの、移動・選択、編集、書式、シート操作、数式など、Excel のショートカットキーを場面ごとにまとめた早見資料。練習問題付きで、印刷して手元に置くのにも向いています。",
-    author: "cuichunxue",
-    url: "https://cuichunxue.github.io/Excel-function/",
-    genres: ["learn"],
-    devices: ["pc", "mobile"],
-    minutes: 5,
-    langs: ["日本語"],
-    added: "2026-12-23",
-    emoji: "⌨️",
-    colors: ["#217346", "#1e5c2e"],
-    tags: ["Excel", "エクセル", "えくせる", "ショートカットキー", "しょーとかっと", "ショットキー", "キーボード", "時短"],
-    tasks: [
-      { shot: "assets/shots/tool-excel-key.webp", page: true, title: "Excel のショートカットキーを調べる", out: "場面ごとのキー一覧と練習問題", tags: ["Ctrl", "Alt", "F2", "F4", "コピー", "貼り付け", "効率化"] },
-    ],
+    added: "2026-11-13",
+    emoji: "🏍️",
+    colors: ["#cdeb14", "#1a2410"],
+    tags: ["ライジン", "雷神", "バイク", "オートバイ", "エンジン", "サスペンション", "WebGL", "メカ設計"],
+    shot: "assets/shots/know-gpr.webp",
   },
   {
     id: "30-second-panic-king",

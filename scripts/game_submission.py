@@ -25,8 +25,7 @@ GAMES_DIR = ROOT / "games"
 CATALOG = ROOT / "games.js"
 COMMUNITY = ROOT / "community.js"
 
-TOOL_GENRES = {"data", "text", "image", "calc", "time", "dev", "learn"}  # games.js の GENRES で kind:"tool" のもの
-GENRES = {"action", "casual", "timing", "party", "puzzle", "comedy"} | TOOL_GENRES
+GENRES = {"action", "casual", "timing", "party", "puzzle", "comedy"}
 DEVICES = {"pc", "mobile"}
 ID_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -291,10 +290,8 @@ def site_url() -> str:
 
 
 def page_url(entry: dict) -> str:
-    """作品のページ。ツールはトップ、ゲームは games/ に並ぶ（ジャンルがすべてツール用ならツール）。"""
-    genres = entry.get("genres") or []
-    tool = bool(genres) and all(g in TOOL_GENRES for g in genres)
-    return f"{site_url()}{'#tool=' if tool else 'games/#game='}{urllib.parse.quote(entry['id'])}"
+    """ゲームのページ。"""
+    return f"{site_url()}games/#game={urllib.parse.quote(entry['id'])}"
 
 
 def share_block(entry: dict) -> str:

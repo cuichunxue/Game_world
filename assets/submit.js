@@ -8,15 +8,11 @@
   const MAX_ZIP = 20 * 1024 * 1024;
   let upload = null; // { zipBlob, zipName, converted, ok }
 
-  const kind = () => reg.querySelector("[name=kind]:checked").value;
-  /** ツールとゲームで、選べるジャンルと見本の色を切り替える */
-  function applyKind() {
-    const on = new FormData(reg).getAll("genres");
-    document.documentElement.dataset.hub = kind();
-    $("#regGenres").innerHTML = Object.entries(GENRES).filter(([, v]) => (v.kind || "game") === kind())
+  function drawGenres() {
+    const on = new FormData(reg).getAll("genres"); // 下書きから戻した選択を消さない
+    $("#regGenres").innerHTML = Object.entries(GENRES).filter(([, v]) => !v.kind)
       .map(([k, v]) => `<label><input type="checkbox" name="genres" value="${k}"${on.includes(k) ? " checked" : ""}>${esc(v.label)}</label>`).join("");
   }
-  reg.querySelectorAll("[name=kind]").forEach((x) => x.addEventListener("change", applyKind));
 
   const source = () => reg.querySelector("[name=source]:checked").value;
   const val = (n) => (reg.elements[n]?.value || "").trim();
@@ -127,7 +123,7 @@
     clearTimeout(draftTimer);
     draftTimer = setTimeout(() => {
       const fd = new FormData(reg);
-      const d = { kind: kind(), genres: fd.getAll("genres"), devices: fd.getAll("devices"), idTouched };
+      const d = { genres: fd.getAll("genres"), devices: fd.getAll("devices"), idTouched };
       DRAFT_FIELDS.forEach((n) => (d[n] = fd.get(n) ?? ""));
       store.set(DRAFT_KEY, d);
       const t = new Date();
@@ -146,8 +142,7 @@
         if (r) r.checked = true;
       } else if (reg.elements[n] && d[n] != null && d[n] !== "") reg.elements[n].value = d[n];
     });
-    if (d.kind) reg.querySelector(`[name=kind][value="${d.kind === "tool" ? "tool" : "game"}"]`).checked = true;
-    applyKind();
+    drawGenres();
     reg.querySelectorAll("[name=genres]").forEach((c) => (c.checked = (d.genres || []).includes(c.value)));
     if (Array.isArray(d.devices)) reg.querySelectorAll("[name=devices]").forEach((c) => (c.checked = d.devices.includes(c.value)));
     idTouched = !!d.idTouched;
@@ -167,7 +162,7 @@
     $("#formErrors").hidden = true;
     $("#nextSteps").hidden = true;
     reg.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
-    applyKind();
+    drawGenres();
     applySource();
     renderPreview();
     $("#draftState").textContent = "入力をクリアしました";
@@ -200,7 +195,7 @@
     const fd = new FormData(reg);
     const p = new URLSearchParams({
       template: "submit-game.yml",
-      title: `[${kind() === "tool" ? "ツール" : "ゲーム"}登録] ${val("title")}`,
+      title: `[ゲーム登録] ${val("title")}`,
       game_id: val("id").toLowerCase(),
       game_title: val("title"),
     });
@@ -240,7 +235,7 @@
         <p class="cap">GitHub の画面ではここだけ操作します</p>
         <div class="gh-mock" role="img" aria-label="GitHub の登録画面の見本。${isFile ? "ゲームファイル欄に zip をドロップし、" : ""}投稿ルールにチェックして、緑の Create ボタンを押します">
           <div class="gh-top"><i></i>${esc(REPO)} · New issue</div>
-          <div class="gh-f"><b>Add a title</b><span class="ok">[${kind() === "tool" ? "ツール" : "ゲーム"}登録] ${esc(val("title"))}</span></div>
+          <div class="gh-f"><b>Add a title</b><span class="ok">[ゲーム登録] ${esc(val("title"))}</span></div>
           <div class="gh-f"><b>ゲームID</b><span class="ok">${esc(val("id"))}</span></div>
           <div class="gh-f gh-dim"><b>ゲーム名・説明文・ジャンル…</b><span class="ok">入力済み（さわらなくて OK）</span></div>
           ${isFile ? `<div class="gh-f gh-drop"><b>ゲームファイル${mk(++n)}</b><span>⬇ ${esc(upload.zipName)} をここにドロップ</span></div>` : ""}
@@ -293,7 +288,6 @@
 
   document.querySelectorAll("[data-review-days]").forEach((el) => (el.textContent = REVIEW_DAYS));
   restoreDraft();
-  if (new URLSearchParams(location.search).get("kind") === "tool") reg.querySelector("[name=kind][value=tool]").checked = true;
-  applyKind();
+  drawGenres();
   renderPreview();
 })();
